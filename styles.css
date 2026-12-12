@@ -551,7 +551,11 @@ html.deck-open { overflow: hidden; }
   transition: opacity 0.5s cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 
-.deck-grid.is-visible { opacity: 1; }
+/* Eases in slower than it leaves, so opening feels unhurried */
+.deck-grid.is-visible {
+  opacity: 1;
+  transition: opacity 0.7s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
 .deck-grid:not(.is-visible) { pointer-events: none; }
 
 .deck-grid-list {
@@ -580,7 +584,8 @@ html.deck-open { overflow: hidden; }
 .deck-grid.is-visible .deck-thumb {
   opacity: 1;
   transform: none;
-  transition-delay: calc(var(--i) * 22ms);
+  transition: opacity 0.9s cubic-bezier(0.25, 0.1, 0.25, 1) calc(var(--i) * 35ms),
+              transform 1.2s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i) * 35ms);
 }
 
 /* Grey until its slide has been drawn in */
@@ -980,7 +985,9 @@ html.deck-open { overflow: hidden; }
   .deck-controls.is-visible,
   [data-deck] .project-graphic,
   .deck-grid,
+  .deck-grid.is-visible,
   .deck-thumb,
+  .deck-grid.is-visible .deck-thumb,
   .deck-thumb-frame,
   .deck-thumb canvas { transition: none; }
   .deck-thumb { transform: none; }
