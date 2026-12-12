@@ -509,6 +509,134 @@ html.deck-open { overflow: hidden; }
 .deck-prev:disabled,
 .deck-next:disabled { color: #C8C8C8; cursor: default; }
 
+/* ---- Slide overview ---- */
+
+/* Grid toggle, top right, mirroring the back chevron on the left */
+.deck-grid-toggle {
+  display: block;
+  margin-left: auto;
+  margin-right: -8px; /* the glyph, not its hit area, sits on the gutter */
+  padding: 4px;
+  opacity: 0;
+  transition: opacity 0.5s cubic-bezier(0.25, 0.1, 0.25, 1), color 0.2s ease;
+}
+
+.deck-grid-toggle.is-visible { opacity: 1; }
+.deck-grid-toggle:hover { color: #8A8A8A; }
+
+.deck-grid-toggle svg {
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+
+/* The 2×2 grid swaps for a single slide while the overview is open */
+.deck-grid-toggle g { transition: opacity 0.25s ease; }
+.deck-grid-toggle .icon-slide,
+.deck-grid-toggle[aria-pressed="true"] .icon-grid { opacity: 0; }
+.deck-grid-toggle[aria-pressed="true"] .icon-slide { opacity: 1; }
+
+/* Overlays everything under the bar (its top is set to the bar's height
+   in index.html), so it can crossfade with the slide */
+.deck-grid {
+  position: absolute;
+  top: 84px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 40px 72px;
+  opacity: 0;
+  transition: opacity 0.5s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+.deck-grid.is-visible { opacity: 1; }
+.deck-grid:not(.is-visible) { pointer-events: none; }
+
+.deck-grid-list {
+  list-style: none;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 40px 28px;
+}
+
+.deck-grid-list:focus { outline: none; }
+
+/* Tiles drift up in a quick cascade as the grid opens */
+.deck-thumb {
+  display: block;
+  width: 100%;
+  text-align: left;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.5s cubic-bezier(0.25, 0.1, 0.25, 1),
+              transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.deck-grid.is-visible .deck-thumb {
+  opacity: 1;
+  transform: none;
+  transition-delay: calc(var(--i) * 22ms);
+}
+
+/* Grey until its slide has been drawn in */
+.deck-thumb-frame {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  background: #ECECEC;
+  box-shadow: 0 1px 10px rgba(0, 0, 0, 0.06);
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.deck-thumb canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.deck-thumb.is-loaded canvas { opacity: 1; }
+
+.deck-thumb-num {
+  display: block;
+  margin-top: 10px;
+  font-size: 15px;
+  font-weight: 250;
+  color: #8A8A8A;
+  font-variant-numeric: tabular-nums;
+  transition: color 0.2s ease;
+}
+
+/* The slide you came from is outlined */
+.deck-thumb.is-current .deck-thumb-frame {
+  outline: 1.5px solid var(--text-primary);
+  outline-offset: 5px;
+}
+
+.deck-thumb.is-current .deck-thumb-num { color: var(--text-primary); }
+
+@media (hover: hover) {
+  .deck-thumb:hover .deck-thumb-frame {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+  }
+  .deck-thumb:hover .deck-thumb-num { color: var(--text-primary); }
+}
+
+/* Keyboard focus rings the slide, not the slide plus its number */
+.deck .deck-thumb:focus-visible { outline: none; }
+.deck .deck-thumb:focus-visible .deck-thumb-frame {
+  outline: 1px solid var(--text-primary);
+  outline-offset: 5px;
+}
+
 /* Password gate */
 .deck-lock {
   flex: 1;
@@ -657,6 +785,10 @@ html.deck-open { overflow: hidden; }
   .deck-lock p { font-size: 18px; }
   .deck-lock-row { width: 100%; max-width: 320px; }
   .deck-password { flex: 1; width: auto; min-width: 0; font-size: 16px; } /* 16px stops iOS zooming on focus */
+  .deck-grid { padding: 4px 24px 48px; }
+  .deck-grid-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; }
+  .deck-thumb-num { margin-top: 7px; font-size: 13px; }
+  .deck-thumb.is-current .deck-thumb-frame { outline-offset: 3px; }
   .tiktok-link { margin-top: 14px; font-size: 16px; }
 }
 
@@ -846,7 +978,12 @@ html.deck-open { overflow: hidden; }
   .deck-lock.is-visible,
   .deck-stage.is-visible,
   .deck-controls.is-visible,
-  [data-deck] .project-graphic { transition: none; }
+  [data-deck] .project-graphic,
+  .deck-grid,
+  .deck-thumb,
+  .deck-thumb-frame,
+  .deck-thumb canvas { transition: none; }
+  .deck-thumb { transform: none; }
   .deck-unlock.is-busy { animation: none; }
   .deck-unlock.is-unlocked .lock-shackle { animation: none; transform: translateY(-3.5px) scaleX(-1); }
 }
