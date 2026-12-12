@@ -676,12 +676,23 @@
       // publish. They load as they near the screen, a few at a time.
       var THUMB_W = 640, THUMB_H = 360; // 2× a ~320px tile
       var THUMB_JOBS = 3;               // slides decoded at once
+      var REVEAL_AFTER = 300;           // ms for the slide to mostly fade before rows come in…
+      var REVEAL_MAX = 900;             // …and the longest we'll hold them for thumbnails
+
+      function wait(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+
+      // Resolves once a tile's thumbnail is drawn (or has failed), so the
+      // grid can hold its entrance until the first screenful is ready
+      function thumbReady(btn) {
+        if (!btn.ready) btn.ready = new Promise(function (resolve) { btn.markReady = resolve; });
+        return btn.ready;
+      }
 
       function buildGrid(state) {
         var html = '';
         for (var i = 0; i < state.manifest.count; i++) {
           html += '<li><button class="deck-thumb" type="button" data-index="' + i + '"' +
-            ' style="--i:' + Math.min(i, 15) + '" aria-label="Slide ' + (i + 1) + '">' +
+            ' aria-label="Slide ' + (i + 1) + '">' +
             '<span class="deck-thumb-frame"><canvas width="' + THUMB_W + '" height="' + THUMB_H + '"></canvas></span>' +
             '<span class="deck-thumb-num" aria-hidden="true">' + (i + 1) + '</span></button></li>';
         }
@@ -702,14 +713,20 @@
 
       function pumpThumbs(state) {
         while (current === state && state.thumbJobs < THUMB_JOBS && state.thumbQueue.length) {
-          state.thumbJobs++;
-          drawThumb(state, state.thumbQueue.shift())
-            .catch(function () {})
-            .then(function () {
-              state.thumbJobs--;
-              pumpThumbs(state);
-            });
+          runThumb(state, state.thumbQueue.shift());
         }
+      }
+
+      function runThumb(state, btn) {
+        state.thumbJobs++;
+        drawThumb(state, btn)
+          .catch(function () {})
+          .then(function () {
+            thumbReady(btn);
+            btn.markReady();
+            state.thumbJobs--;
+            pumpThumbs(state);
+          });
       }
 
       // Decodes one full slide and draws it down into its tile's canvas.
@@ -753,10 +770,32 @@
         grid.style.top = bar.offsetHeight + 'px';
         fadeOut(stage);
         fadeOut(controls);
+        grid.classList.remove('is-revealed');
         fadeIn(grid);
         // Open on the slide being read, centred, so its neighbours load first
         var btn = markCurrent(state);
         grid.scrollTop = btn.offsetTop - (grid.clientHeight - btn.offsetHeight) / 2;
+
+        // Number the rows from the first one on screen, so the sequence
+        // always starts at the top of what you can see
+        var tiles = gridList.querySelectorAll('.deck-thumb');
+        var cols = 1;
+        while (cols < tiles.length && tiles[cols].offsetTop === tiles[0].offsetTop) cols++;
+        var firstRow = 0;
+        while (firstRow * cols < tiles.length &&
+               tiles[firstRow * cols].offsetTop + tiles[firstRow * cols].offsetHeight <= grid.scrollTop) firstRow++;
+        var bottom = grid.scrollTop + grid.clientHeight, onScreen = [];
+        tiles.forEach(function (tile, i) {
+          var row = Math.floor(i / cols) - firstRow;
+          tile.style.setProperty('--row', Math.max(0, Math.min(row, 6)));
+          if (row >= 0 && tile.offsetTop < bottom) onScreen.push(thumbReady(tile));
+        });
+        // Let the slide get out of the way and the first screenful of
+        // thumbnails get drawn (within reason), then bring the rows in
+        Promise.all([wait(REVEAL_AFTER), Promise.race([Promise.all(onScreen), wait(REVEAL_MAX)])])
+          .then(function () {
+            if (current === state && gridOpen) grid.classList.add('is-revealed');
+          });
         // Keyboard users land on it; a click gets no focus ring
         (fromKeyboard ? btn : gridList).focus({ preventScroll: true });
       }
@@ -766,7 +805,8 @@
         gridOpen = false;
         gridBtn.setAttribute('aria-pressed', 'false');
         gridBtn.setAttribute('aria-label', 'Show all slides');
-        fadeOut(grid);
+        // Tiles reset only once the grid is out of sight, ready to replay
+        fadeOut(grid, function () { grid.classList.remove('is-revealed'); });
         fadeIn(stage);
         fadeIn(controls);
         if (i !== undefined && i !== current.index) show(i);
@@ -777,6 +817,7 @@
         gridOpen = false;
         if (thumbObserver) { thumbObserver.disconnect(); thumbObserver = null; }
         gridList.textContent = '';
+        grid.classList.remove('is-revealed');
         [grid, gridBtn].forEach(function (el) {
           el.hidden = true;
           el.classList.remove('is-visible');

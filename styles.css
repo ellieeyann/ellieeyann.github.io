@@ -551,10 +551,11 @@ html.deck-open { overflow: hidden; }
   transition: opacity 0.5s cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 
-/* Eases in slower than it leaves, so opening feels unhurried */
+/* Appears at once on the way in (the tiles carry the entrance, so
+   nothing fades twice); fades out as a whole on the way back */
 .deck-grid.is-visible {
   opacity: 1;
-  transition: opacity 0.7s cubic-bezier(0.25, 0.1, 0.25, 1);
+  transition: none;
 }
 .deck-grid:not(.is-visible) { pointer-events: none; }
 
@@ -570,22 +571,22 @@ html.deck-open { overflow: hidden; }
 
 .deck-grid-list:focus { outline: none; }
 
-/* Tiles drift up in a quick cascade as the grid opens */
+/* Tiles come in a row at a time, top of the screen first: each row
+   fades and lifts together, 120ms after the one above (--row is set
+   per tile when the grid opens; see openGrid in index.html) */
 .deck-thumb {
   display: block;
   width: 100%;
   text-align: left;
   opacity: 0;
-  transform: translateY(10px);
-  transition: opacity 0.5s cubic-bezier(0.25, 0.1, 0.25, 1),
-              transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translateY(16px);
 }
 
-.deck-grid.is-visible .deck-thumb {
+.deck-grid.is-revealed .deck-thumb {
   opacity: 1;
   transform: none;
-  transition: opacity 0.9s cubic-bezier(0.25, 0.1, 0.25, 1) calc(var(--i) * 35ms),
-              transform 1.2s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i) * 35ms);
+  transition: opacity 0.8s cubic-bezier(0.25, 0.1, 0.25, 1) calc(var(--row, 0) * 120ms),
+              transform 1s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--row, 0) * 120ms);
 }
 
 /* Grey until its slide has been drawn in */
@@ -985,9 +986,8 @@ html.deck-open { overflow: hidden; }
   .deck-controls.is-visible,
   [data-deck] .project-graphic,
   .deck-grid,
-  .deck-grid.is-visible,
   .deck-thumb,
-  .deck-grid.is-visible .deck-thumb,
+  .deck-grid.is-revealed .deck-thumb,
   .deck-thumb-frame,
   .deck-thumb canvas { transition: none; }
   .deck-thumb { transform: none; }
