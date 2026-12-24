@@ -1,6 +1,8 @@
 /* ============================================================
-   Ellie's Journey — Home, scrolling page
-   Design source: Figma node 4204:105105 (1728×3675 artboard)
+   Ellie Yan — Portfolio v3
+   Design source: Figma "Portfolio 2.0", node 56667:5181
+   (the 1512×1906 "v3.0" frame). Sizes below are that frame's
+   pixels; the page is zoomed to fit the window (see index.html).
    ============================================================ */
 
 @font-face {
@@ -22,8 +24,10 @@
 
 :root {
   --text-primary: #000000;
+  --text-muted: #859199;   /* nav, card meta and footer links */
   --bg-page: #FFFFFF;
-  --bg-band: #F8F8F8;
+  --bg-band: #F8F8F8;      /* deck viewer */
+  --bg-media: #F4F4F2;     /* card placeholder while an image loads */
 
   --font-display: 'TWK Lausanne', 'Helvetica Neue', Helvetica, Arial, sans-serif;
 }
@@ -88,256 +92,299 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Everything is laid out at the design's native 1728px width;
-   a JS-set body zoom scales the whole page to the viewport. */
-.page { width: 1728px; }
+/* ---------------- Page grid ---------------- */
 
-/* Underlined words and links share the design's underline metrics */
-.u,
-.intro-links a,
-.footer-links a {
-  color: inherit;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-decoration-skip-ink: none;
-  text-underline-position: from-font;
-  transition: color 0.2s ease;
+/* Three columns: the side nav's gutter, the 958px content column the
+   hero and cards share, and the rest. The nav sits in the gutter beside
+   the cards (not the hero), so it starts level with the first card. */
+.page {
+  display: grid;
+  grid-template-columns: 277px 958px 1fr;
+  grid-template-areas:
+    ".      hero   ."
+    "nav    work   ."
+    "footer footer footer";
+  width: 1512px;
 }
 
-.u:hover,
-.intro-links a:hover,
-.footer-links a:hover {
-  color: #8A8A8A;
+/* ---------------- Hero ---------------- */
+
+/* The space under the hero belongs to its row, so the side nav (which
+   starts the next row) lines up with the first card */
+.hero {
+  grid-area: hero;
+  margin: 158.7px 0 89.36px;
 }
 
-/* ---------------- Intro ---------------- */
-
-/* Narrower than the Figma artboard's 133px margins: the intro column
-   is pulled in (à la mikeleotta.com) and its type scaled down so the
-   first project band peeks above the fold. */
-.intro {
-  margin: 110px 300px 80px;
-  width: 1128px;
-}
-
-.intro .sketch-lines {
-  width: 79.83px;
-  height: 89.01px;
-  display: block;
-  margin-bottom: 12px;
-}
-
-/* Sized to sit on a single line: the headline measures 27.03px wide per
-   1px of font size, so 41px fills 1108 of the column's 1128px. */
-.intro-headline {
+/* Line height is the design's line box plus its 18.3px paragraph gap,
+   so the two lines land where Figma puts them */
+.hero-line {
   margin: 0;
-  font-size: 41px;
-  font-weight: 250; /* TWK Lausanne 250 */
-  letter-spacing: 0.01em;
-  line-height: normal;
+  font-size: 48px;
+  font-weight: 250;
+  letter-spacing: -0.01em;
+  line-height: 1.49271; /* 71.65px */
   white-space: nowrap;
 }
 
-.intro-bio {
-  margin-top: 36px;
+/* Each doodle is a zero-height inline box hung from the top of its line,
+   as wide as the gap the design leaves for it (less the spaces either
+   side, which stay real so the sentence copies cleanly). The drawing is
+   placed inside it, rotated as in Figma. Everything is in em so the
+   doodles scale with the type on phones. */
+.doodle {
+  position: relative;
+  display: inline-block;
+  height: 0;
+  vertical-align: top;
+}
+
+.doodle img {
+  position: absolute;
+  display: block;
+  max-width: none;
+}
+
+.doodle-ellie { width: 1.49104em; }
+
+.doodle-ellie img {
+  left: 0.22083em;
+  top: -0.02792em;
+  width: 1.13815em;
+  height: 1.41779em;
+  transform-origin: 0.5779em 0.7177em;
+  transform: rotate(2.04deg);
+}
+
+.doodle-plane { width: 1.27792em; }
+
+.doodle-plane img {
+  left: 0.09729em;
+  top: 0.42583em;
+  width: 1.20433em;
+  height: 0.84617em;
+  transform: rotate(-12.59deg);
+}
+
+/* ---------------- Side nav ---------------- */
+
+/* Rides along as the cards scroll past */
+.side-nav {
+  grid-area: nav;
+  align-self: start;
+  position: sticky;
+  top: 56px;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 12px;
-}
-
-.intro-bio p {
-  margin: 0;
-  font-size: 26px;
-  font-weight: 150; /* TWK Lausanne 150 */
-  line-height: normal;
-}
-
-.intro-links {
-  margin-top: 36px;
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  font-size: 20px;
+  margin-left: 55px;
+  font-size: 18px;
   font-weight: 150;
   line-height: normal;
 }
 
-/* ---------------- Projects ---------------- */
-
-/* Each project is a fixed 648px band; the card graphics are taller
-   than the band and crop off its bottom edge, so bands clip. */
-.project {
+.side-nav-item {
   position: relative;
-  height: 648px;
-  overflow: hidden;
-}
-
-.band { background: var(--bg-band); }
-
-/* Info column left-aligns with the intro's 300px margin. Specs and
-   graphics rise up gently when the section first scrolls into view
-   (.in-view is set on the section); graphics trail the text slightly. */
-.project-info {
-  position: absolute;
-  left: 300px;
-  top: 268.6px;
-  width: 360px; /* keeps a clear gutter before the graphics at 716px */
-}
-
-/* Both rise from below and decelerate hard at the end — the long tail of
-   this curve is what reads as the piece "locking" into position rather
-   than coasting to a stop. The slight scale-up lands with it. */
-.project-info,
-.project-graphic {
-  opacity: 0;
-  transform: translateY(28px) scale(0.985);
-  transition: opacity 0.55s ease-out,
-              transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-/* Graphics trail the text in */
-.project-graphic { transition-delay: 0.12s; }
-
-/* The text settles once (.in-view is never removed); the graphics are
-   keyed to .on-screen, which toggles, so they rise again on every return */
-.project.in-view .project-info,
-.project.on-screen .project-graphic {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-}
-
-/* The mirrored headset keeps its flip through every animation state */
-.project .g-oculus { transform: translateY(28px) scale(0.985) scaleX(-1); }
-.project.on-screen .g-oculus { transform: scaleX(-1); }
-
-#culture-walk .project-info { top: 268px; }
-#nyc-digital-twins .project-info { top: 276.5px; }
-
-.project-icon {
-  display: block;
-  margin-bottom: 24px;
-}
-
-/* The Cornell glyph is narrower than the 59px icon box; keep it
-   centered where the box would be */
-.project-icon--cornell { margin-left: 6.4px; }
-
-.project-info h2 {
-  margin: 0 0 12px;
-  font-size: 36px;
-  font-weight: 250;
-  line-height: normal;
-}
-
-.project-info p {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 150;
-  line-height: normal;
-  text-wrap: balance; /* evens out the two description lines */
-}
-
-/* Graphics are baked Figma exports whose drop shadows bleed ~24px
-   past the node box, hence the negative offsets from the node
-   positions (tasks/avatars node: 821,99 · culture node: 820,99). */
-.project-graphic {
-  position: absolute;
-  display: block;
-}
-
-/* .project-scene / .scene-track wrap every graphic. They're inert here —
-   plain static divs establish no containing block, so the graphics still
-   position against .project — and only take on a role on mobile, where
-   they become the horizontal scroller and its track. */
-
-/* Graphics are pulled left so their visible right edge sits on the
-   intro's right margin (1728 − 300 = 1428). */
-.g-tasks,
-.g-avatars {
-  left: 716px;
-  top: 75px;
-  width: 736px;
-  height: 692px;
-}
-
-.g-culture {
-  left: 715px;
-  top: 75px;
-  width: 737px;
-  height: 691.5px;
-}
-
-/* Laptop + headset are scaled ×0.8515 about the headset's visible
-   left edge (677) and the band bottom (648) so the laptop's right
-   edge also lands on the 1428 margin */
-.g-laptop {
-  left: 763.4px;
-  top: 200.1px;
-  width: 679.1px;
-  height: 447.9px;
-}
-
-/* The Figma node mirrors its source photo, so the raw asset renders
-   flipped; mirror it back */
-.g-oculus {
-  left: 592.9px;
-  top: 427.9px;
-  width: 458.2px;
-  height: 238.9px;
-  transform: scaleX(-1);
-}
-
-/* A project with a deck opens it from anywhere in its band. Its title
-   is the actual link (for keyboards and screen readers), styled as
-   plain text. */
-[data-deck] { cursor: pointer; }
-
-.deck-link {
-  color: inherit;
+  color: var(--text-muted);
   text-decoration: none;
-}
-
-/* Hovering a deck project's graphic swells it slightly. Uses the
-   standalone `scale` property so it stacks on the reveal's transform
-   without fighting it, and skips the reveal's entrance delay. */
-[data-deck] .project-graphic {
-  transform-origin: 50% 40%;
-  transition: opacity 0.55s ease-out,
-              transform 0.8s cubic-bezier(0.16, 1, 0.3, 1),
-              scale 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-  transition-delay: 0.12s, 0.12s, 0s;
-}
-
-@media (hover: hover) {
-  [data-deck].on-screen .project-graphic:hover { scale: 1.03; }
-}
-
-/* "As seen on" + the TikTok glyph, under the Avatars description */
-.tiktok-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 20px;
-  color: inherit;
-  font-size: 20px; /* matches the intro links */
-  font-weight: 150;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-decoration-skip-ink: none;
-  text-underline-position: from-font;
   transition: color 0.2s ease;
 }
 
-.tiktok-logo svg {
-  display: block;
-  width: 1.05em;
-  height: 1.05em;
+a.side-nav-item:hover { color: var(--text-primary); }
+
+.side-nav-item.is-current {
+  color: var(--text-primary);
+  font-weight: 250;
 }
 
-.tiktok-logo { transition: opacity 0.2s ease; }
+/* The hand-drawn dot marking the current page */
+.side-nav-item.is-current::before {
+  content: '';
+  position: absolute;
+  left: -17.5px;
+  top: 6.5px;
+  width: 7.686px;
+  height: 7.8px;
+  background: url('assets/v3/nav-dot.svg') no-repeat center / 100% 100%;
+}
 
-.tiktok-link:hover { color: #8A8A8A; }
-.tiktok-link:hover .tiktok-logo { opacity: 0.7; }
+/* ---------------- Work ---------------- */
+
+.work {
+  grid-area: work;
+  display: flex;
+  flex-direction: column;
+  gap: 74px;
+}
+
+.work-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 31.916px;
+}
+
+.work-row--spread {
+  justify-content: space-between;
+  gap: 0;
+}
+
+/* Cards keep the design's widths; the image box takes its height from
+   its aspect ratio, and the image is cropped to fill it, centred, the
+   way Figma's "fill" does */
+.card { flex: none; }
+
+.card--tasks   { width: 531.04px; }
+.card--avatars { width: 395.04px; }
+.card--gemini  { width: 402.14px; }
+.card--maps,
+.card--twins   { width: 518.63px; }
+
+.card-media {
+  overflow: hidden;
+  background: var(--bg-media);
+}
+
+/* Both Target images share one height so their captions line up */
+.card--tasks .card-media   { aspect-ratio: 531.04 / 328.02; }
+.card--avatars .card-media { aspect-ratio: 395.04 / 328.02; }
+.card--gemini .card-media  { aspect-ratio: 402.14 / 335.11; }
+.card--maps .card-media,
+.card--twins .card-media   { aspect-ratio: 518.63 / 335.11; }
+
+.card-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* This one isn't a plain centred crop in Figma: the image is nudged
+   right and down inside its box. Placed the same way, in percentages of
+   the box so it holds on phones too. */
+.card--tasks .card-media { position: relative; }
+
+.card--tasks .card-media img {
+  position: absolute;
+  left: 0.3766%;
+  top: -15.322%;
+  width: 99.861%;
+  height: auto;
+}
+
+.card-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin: 19.18px 0 0;
+  font-size: 18px;
+  font-weight: 150;
+  line-height: normal;
+}
+
+.card-title {
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.card-meta {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* A card with a deck opens it from anywhere; the image eases in a touch
+   on hover to say so */
+.card[data-deck] { cursor: pointer; }
+.card[data-deck]:hover .card-media img { transform: scale(1.02); }
+
+.card-title:focus-visible {
+  outline: 1px solid var(--text-primary);
+  outline-offset: 4px;
+}
+
+/* Cards fade up as they first scroll into view. The script adds
+   .reveal-ready, so with no JS (or reduced motion) they're just there. */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal-ready .card {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.8s cubic-bezier(0.25, 0.1, 0.25, 1),
+                transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .reveal-ready .card.in-view {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------------- Footer ---------------- */
+
+.footer {
+  grid-area: footer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 92.86px 53px 45.18px;
+}
+
+/* Muji and her yarn, placed as they are in the design's footer frame */
+.footer-mark {
+  position: relative;
+  flex: none;
+  width: 190px;
+  height: 112.82px;
+}
+
+.footer-mark img {
+  position: absolute;
+  display: block;
+  max-width: none;
+}
+
+.footer-muji {
+  left: 17.06px;
+  top: 7.65px;
+  width: 77.36px;
+  height: 97.09px;
+}
+
+.footer-yarn {
+  left: 103.42px;
+  top: 64.42px;
+  width: 88.16px;
+  height: 33.77px;
+}
+
+/* Four 150px cells, each label centred in its own */
+.footer-links {
+  display: flex;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: 250;
+  line-height: normal;
+  color: var(--text-muted);
+}
+
+.footer-links > * {
+  width: 150px;
+  text-align: center;
+}
+
+.footer-links a {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.footer-links a:hover { color: var(--text-primary); }
+
+.footer-links a:focus-visible {
+  outline: 1px solid var(--text-primary);
+  outline-offset: 4px;
+}
 
 /* ---------------- Deck viewer ---------------- */
 
@@ -657,184 +704,80 @@ html.deck-open { overflow: hidden; }
   .deck-lock p { font-size: 18px; }
   .deck-lock-row { width: 100%; max-width: 320px; }
   .deck-password { flex: 1; width: auto; min-width: 0; font-size: 16px; } /* 16px stops iOS zooming on focus */
-  .tiktok-link { margin-top: 14px; font-size: 16px; }
-}
-
-/* ---------------- Footer ---------------- */
-
-.footer {
-  margin: 220px 300px 160px;
-  width: 1128px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.footer .sketch-lines {
-  width: 79.83px;
-  height: 89.01px;
-  display: block;
-  margin-bottom: 24px;
-}
-
-.footer-links {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 36px;
-  font-size: 26px; /* matches the intro bio text */
-  font-weight: 150;
-  line-height: normal;
 }
 
 /* ---------------- Mobile ---------------- */
 
-/* Below this width the 1728px design can't be scaled to fit and stay
-   legible, so the script drops the page zoom (see index.html) and the
-   layout reflows into a single column: type at native sizes and the
-   project graphics blown up edge to edge. */
+/* Below this width the script drops the page zoom (see index.html) and
+   the layout reflows into one column: the hero wraps naturally, the nav
+   becomes a row above the cards, and each card runs the full width. */
 @media (max-width: 900px) {
-  .page { width: 100%; }
-
-  .intro {
-    margin: 56px 48px 56px;
-    width: auto;
-  }
-
-  .intro .sketch-lines,
-  .footer .sketch-lines {
-    width: 60px;
-    height: 66.9px;
-  }
-
-  .intro-headline {
-    font-size: 30px;
-    white-space: normal; /* the one-line fit is a desktop-column trick */
-  }
-
-  .intro-bio { margin-top: 24px; gap: 10px; }
-  .intro-bio p { font-size: 18px; }
-  .intro-links { margin-top: 28px; gap: 20px; font-size: 16px; }
-
-  /* Bands grow with their contents. No bottom padding: the band edge has
-     to land exactly on the graphic's crop line, the way it does on
-     desktop, rather than leaving a strip of background below it. */
-  .project {
-    height: auto;
-    overflow: visible;
-    padding: 48px 48px 0;
-  }
-
-  .project-info,
-  #culture-walk .project-info,
-  #nyc-digital-twins .project-info {
-    position: static;
-    width: auto;
-  }
-
-  .project-icon,
-  .project-icon--cornell {
-    width: auto;
-    height: 44px;
-    margin: 0 0 16px;
-  }
-
-  .project-info h2 { font-size: 26px; margin-bottom: 8px; }
-  .project-info p { font-size: 18px; text-wrap: normal; }
-
-  /* Shrinking a two-phone panel to fit leaves each phone unreadable, so
-     the graphics stay magnified and the scene is a horizontal scroller.
-     It starts on the text's 48px gutter but runs off the right edge of
-     the screen, so graphics travel in and out of the screen border as
-     you swipe instead of stopping short at a margin. */
-  .project-scene {
-    display: flex;
-    align-items: flex-start;
-    width: calc(100% + 48px);
-    margin: 28px -48px 0 0;
-    overflow-x: auto;
-    overflow-y: hidden;
-    overscroll-behavior-x: contain;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-  }
-
-  .project-scene::-webkit-scrollbar { display: none; }
-
-  /* Trailing spacer, so swiping to the end of a scene leaves the same
-     48px gutter on the right that the text starts on. It lives inside
-     the scrolled content rather than on the container, so it costs
-     nothing at rest — the graphics still bleed off the right edge until
-     you actually reach the end. (A pseudo-element instead of the
-     container's padding-right, which browsers disagree about counting
-     towards scrollable overflow.) */
-  .project-scene::after {
-    content: '';
-    flex: 0 0 48px;
-    align-self: stretch;
-  }
-
-  /* The track carries the crop. On desktop each graphic is taller than
-     its 648px band and runs off the bottom edge; these ratios are that
-     same visible slice — the panels sit 75px into the band and so show
-     573 of their 692px — so the phones are cut off at exactly the point
-     they are on the web version. overflow:hidden is also what lets
-     aspect-ratio win over the image's own height.
-     620px keeps each phone around 285px wide, close to how big they
-     render on a laptop; wider screens just use their own width. */
-  .scene-track {
-    flex: none; /* the track sets the scroll width; it must not shrink to fit */
-    width: max(100%, 620px);
-    aspect-ratio: 736 / 573;
-    overflow: hidden;
-  }
-
-  #culture-walk .scene-track { aspect-ratio: 737 / 573; }
-
-  .project-graphic {
-    position: static;
+  .page {
+    display: block;
     width: 100%;
-    height: auto;
-    margin: 0;
+    padding: 0 24px;
   }
 
-  /* The laptop and headset have to keep their overlap, so their track is
-     the pair's combined bounding box from the desktop layout (849.6 wide),
-     cropped to the 447.9 of its 466.7 height that clears the band bottom —
-     which trims the headset exactly as the web version does. Each graphic
-     sits in it as a percentage of that cropped box. */
-  #nyc-digital-twins .scene-track {
-    position: relative;
-    aspect-ratio: 849.6 / 447.9;
+  .hero { margin: 64px 0 0; }
+
+  .hero-line {
+    font-size: 30px;
+    white-space: normal;
   }
 
-  #nyc-digital-twins .project-graphic { position: absolute; }
-  #nyc-digital-twins .g-laptop { left: 20.07%; top: 0; width: 79.93%; }
+  .hero-break { display: none; }
 
-  /* The headset PNG carries ~17% transparent padding a side, and the
-     scaleX(-1) mirror puts the 227/1264 right pad on the left — so a box
-     at left:0 still leaves a visible gap. Pulling it back by that pad
-     (17.959% × 53.93% ≈ 9.69% of the track) sets the headset itself on
-     the margin and closes the dead space on the left of the scene. */
-  #nyc-digital-twins .g-oculus { left: -9.69%; top: 50.86%; width: 53.93%; }
+  /* The dot hangs in the gutter, so the words line up with the hero */
+  .side-nav {
+    position: static;
+    flex-direction: row;
+    gap: 24px;
+    margin: 48px 0 0;
+    font-size: 16px;
+  }
+
+  .side-nav-item.is-current::before { top: 5.5px; left: -15px; }
+
+  .work {
+    gap: 48px;
+    margin-top: 24px;
+  }
+
+  .work-row {
+    flex-direction: column;
+    gap: 48px;
+  }
+
+  .card--tasks,
+  .card--avatars,
+  .card--gemini,
+  .card--maps,
+  .card--twins { width: 100%; }
+
+  .card-caption {
+    margin-top: 12px;
+    font-size: 16px;
+  }
 
   .footer {
-    margin: 88px 48px 72px;
-    width: auto;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 24px;
+    margin: 80px 0 40px;
   }
 
-  .footer-links { gap: 24px; font-size: 18px; }
+  .footer-links {
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    font-size: 16px;
+  }
+
+  .footer-links > * { width: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .project-info,
-  .project-graphic {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-  .project .g-oculus { transform: scaleX(-1); }
+  .card-media img { transition: none; }
+  .card[data-deck]:hover .card-media img { transform: none; }
   .deck,
   .deck-bar,
   .deck-frame,
@@ -845,8 +788,7 @@ html.deck-open { overflow: hidden; }
   .deck-progress-fill,
   .deck-lock.is-visible,
   .deck-stage.is-visible,
-  .deck-controls.is-visible,
-  [data-deck] .project-graphic { transition: none; }
+  .deck-controls.is-visible { transition: none; }
   .deck-unlock.is-busy { animation: none; }
   .deck-unlock.is-unlocked .lock-shackle { animation: none; transform: translateY(-3.5px) scaleX(-1); }
 }

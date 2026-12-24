@@ -50,101 +50,94 @@
 </head>
 <body>
 
+  <!-- v3.0 — Figma node 56667:5181 (1512×1906 frame) -->
   <div class="page">
 
-    <!-- ================= Intro ================= -->
-    <header class="intro">
-      <img class="sketch-lines" src="assets/sketch-lines.svg" alt="Ellie Yan sketch logo">
-      <h1 class="intro-headline">I’m Ellie, a product designer crafting 0→1 digital experiences.</h1>
-      <div class="intro-bio">
-        <p>Currently, I shape enterprise tools that 400k+ <a class="u scroll-link" href="#task-management">Target</a> team members rely on every day.</p>
-        <p>Previously, I’ve designed at <a class="u scroll-link" href="#culture-walk">Google</a> and conducted HCI research at <a class="u scroll-link" href="#nyc-digital-twins">Cornell Tech</a>.</p>
-      </div>
-      <nav class="intro-links">
-        <a href="assets/ellie-yan-resume.pdf" target="_blank" rel="noopener">Resume</a>
-        <a href="mailto:ellieyann0413@gmail.com">Contact</a>
-      </nav>
+    <!-- ================= Hero ================= -->
+    <!-- The doodles sit in the sentence as inline boxes, so the words wrap
+         around them; they're decoration, so screen readers skip them -->
+    <header class="hero">
+      <h1 class="hero-line">Ellie <span class="doodle doodle-ellie" aria-hidden="true"><img src="assets/v3/doodle-ellie.svg" alt=""></span> is a product designer<br class="hero-break">
+        shipping <span class="doodle doodle-plane" aria-hidden="true"><img src="assets/v3/doodle-plane.svg" alt=""></span> 0→1 experiences to 400k+&nbsp;users.</h1>
     </header>
 
-    <!-- ================= Projects ================= -->
-    <main>
+    <!-- ================= Side nav ================= -->
+    <!-- Play and About have no pages yet, so they're plain labels for now -->
+    <nav class="side-nav" aria-label="Main">
+      <a class="side-nav-item is-current" href="#work" aria-current="page">Work</a>
+      <span class="side-nav-item">Play</span>
+      <span class="side-nav-item">About</span>
+    </nav>
 
-      <!-- Figma node 4204:105108 -->
-      <section class="project band" id="task-management" data-deck="task-management">
-        <div class="project-info">
-          <img class="project-icon" src="assets/icon-section-target.svg" alt="Target" width="59" height="58.99">
-          <h2><a class="deck-link" href="#deck=task-management">Task Management</a></h2>
-          <p>Flexible workload management for Target store leaders</p>
-        </div>
-        <div class="project-scene"><div class="scene-track">
-          <img class="project-graphic g-tasks" src="assets/panel-tasks.webp" width="1472" height="1384"
-               alt="myDay app screens: team overview with task progress, and a create-task flow">
-        </div></div>
-      </section>
+    <!-- ================= Work ================= -->
+    <!-- A card with a deck opens it from anywhere on the card; its title
+         link is the keyboard and screen-reader route in -->
+    <main class="work" id="work">
 
-      <!-- Figma node 4229:83975 -->
-      <section class="project" id="avatars">
-        <div class="project-info">
-          <img class="project-icon" src="assets/icon-section-target.svg" alt="Target" width="59" height="58.99">
-          <h2>Avatars</h2>
-          <p>Inclusive and delightful digital identities for team members</p>
-          <a class="tiktok-link" href="https://www.tiktok.com/@kaitlinsonday/video/7675523873265224974"
-             target="_blank" rel="noopener" aria-label="As seen on TikTok (opens in a new tab)">
-            As seen on
-            <span class="tiktok-logo">
-              <!-- TikTok glyph: the note drawn three times, cyan and red offsets under black -->
-              <svg viewBox="-1 -1 26 26" aria-hidden="true">
-                <defs><path id="tiktok-note" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></defs>
-                <use href="#tiktok-note" fill="#25F4EE" x="-0.55" y="-0.55"/>
-                <use href="#tiktok-note" fill="#FE2C55" x="0.55" y="0.55"/>
-                <use href="#tiktok-note" fill="#000000"/>
-              </svg>
-            </span>
-          </a>
-        </div>
-        <div class="project-scene"><div class="scene-track">
-          <img class="project-graphic g-avatars" src="assets/panel-avatars.webp" width="1472" height="1384" loading="lazy"
-               alt="Avatar customization screens: skin, hair, face and shirt options, and a personalized profile">
-        </div></div>
-      </section>
+      <div class="work-row">
+        <article class="card card--tasks" data-deck="task-management">
+          <div class="card-media"><img src="assets/v3/card-task-management.webp" width="1440" height="1200"
+               alt="Task progress card: food and beverage, general merchandise and specialty sales, each with a progress bar"></div>
+          <p class="card-caption">
+            <a class="card-title deck-link" href="#deck=task-management">Target Task Management</a>
+            <span class="card-meta">Shipped / 2026</span>
+          </p>
+        </article>
+        <article class="card card--avatars">
+          <div class="card-media"><img src="assets/v3/card-avatars.webp" width="1440" height="1200" loading="lazy"
+               alt="Illustrated avatar of a Target team member in a red shirt"></div>
+          <p class="card-caption">
+            <span class="card-title">Target Avatars</span>
+            <span class="card-meta">Shipped / 2026</span>
+          </p>
+        </article>
+      </div>
 
-      <!-- Figma node 4229:84868 -->
-      <section class="project band" id="culture-walk" data-deck="culture-walk">
-        <div class="project-info">
-          <img class="project-icon project-icon--google" src="assets/icon-section-google.svg" alt="Google" width="59" height="60.21">
-          <h2><a class="deck-link" href="#deck=culture-walk">Culture Walk</a></h2>
-          <p>Cultural discovery for citygoers, built into Google Maps</p>
-        </div>
-        <div class="project-scene"><div class="scene-track">
-          <img class="project-graphic g-culture" src="assets/panel-culture.webp" width="1474" height="1383" loading="lazy"
-               alt="Google Maps AR street view and a place card telling the story of Pisillo Italian Panini">
-        </div></div>
-      </section>
+      <div class="work-row work-row--spread">
+        <article class="card card--gemini">
+          <div class="card-media"><img src="assets/v3/card-gemini-arts-culture.webp" width="1440" height="1200" loading="lazy"
+               alt="“Ask Gemini” button"></div>
+          <p class="card-caption">
+            <span class="card-title">Gemini x Google Arts &amp; Culture</span>
+            <span class="card-meta">Concept / 2025</span>
+          </p>
+        </article>
+        <article class="card card--maps" data-deck="culture-walk">
+          <div class="card-media"><img src="assets/v3/card-google-maps-ar.webp" width="1440" height="932" loading="lazy"
+               alt="Google Maps view of Lower Manhattan with a restaurant pin"></div>
+          <p class="card-caption">
+            <a class="card-title deck-link" href="#deck=culture-walk">Google Maps AR</a>
+            <span class="card-meta">Concept / 2024</span>
+          </p>
+        </article>
+      </div>
 
-      <!-- Figma node 4229:85400 -->
-      <section class="project" id="nyc-digital-twins">
-        <div class="project-info">
-          <img class="project-icon project-icon--cornell" src="assets/icon-section-cornell.svg" alt="Cornell Tech" width="46.21" height="59">
-          <h2>NYC Digital Twins</h2>
-          <p>Studying AV-pedestrian interactions in a safe and controlled environment</p>
-        </div>
-        <div class="project-scene"><div class="scene-track">
-          <img class="project-graphic g-laptop" src="assets/panel-cornell-laptop.webp" width="1595" height="1052" loading="lazy"
-               alt="Laptop running a digital-twin driving simulator of a New York City street">
-          <img class="project-graphic g-oculus" src="assets/panel-oculus.webp" width="1264" height="659" loading="lazy"
-               alt="Oculus VR headset">
-        </div></div>
-      </section>
+      <div class="work-row">
+        <article class="card card--twins">
+          <div class="card-media"><img src="assets/v3/card-nyc-digital-twins.webp" width="1920" height="1080" loading="lazy"
+               alt="3D model of a row of New York City storefronts"></div>
+          <p class="card-caption">
+            <span class="card-title">Digital twins of NYC</span>
+            <span class="card-meta">HCI Research / 2024</span>
+          </p>
+        </article>
+      </div>
 
     </main>
 
     <!-- ================= Footer ================= -->
     <footer class="footer">
-      <img class="sketch-lines" src="assets/sketch-lines.svg" alt="Ellie Yan sketch logo">
-      <nav class="footer-links">
-        <a href="mailto:ellieyann0413@gmail.com">Contact</a>
+      <!-- Muji the cat and her ball of yarn -->
+      <div class="footer-mark" aria-hidden="true">
+        <img class="footer-muji" src="assets/v3/muji.svg" alt="">
+        <img class="footer-yarn" src="assets/v3/yarn.svg" alt="">
+      </div>
+      <!-- Substack and Twitter are labels until their profile links are in -->
+      <nav class="footer-links" aria-label="Elsewhere">
         <a href="https://www.linkedin.com/in/ellieeyann/" target="_blank" rel="noopener">LinkedIn</a>
-        <a href="assets/ellie-yan-resume.pdf" target="_blank" rel="noopener">Resume</a>
+        <a href="mailto:ellieyann0413@gmail.com">Email</a>
+        <span>Substack</span>
+        <span>Twitter</span>
       </nav>
     </footer>
 
@@ -194,16 +187,16 @@
   </div>
 
   <script>
-    // On desktop the page is laid out at the design's native 1728px width
+    // On desktop the page is laid out at the design's native 1512px width
     // and zoomed as one unit so every window size shows the same
     // proportions (zoom, unlike transform, keeps scroll height in sync).
     // Below the mobile breakpoint the layout reflows instead, so the zoom
-    // is dropped — scaling 1728px down to a phone would be unreadable.
+    // is dropped — scaling 1512px down to a phone would be unreadable.
     (function () {
       var MOBILE = 900;
       function fit() {
         var w = document.documentElement.clientWidth;
-        document.body.style.zoom = w <= MOBILE ? '' : w / 1728;
+        document.body.style.zoom = w <= MOBILE ? '' : w / 1512;
       }
       window.addEventListener('resize', fit);
       fit();
@@ -238,9 +231,9 @@
       document.documentElement.addEventListener('mouseenter', function () { dot.classList.add('on'); });
     })();
 
-    // Bio links scroll to their project section (scrollIntoView stays
-    // correct under the body zoom, unlike native anchor jumps)
-    document.querySelectorAll('.scroll-link').forEach(function (link) {
+    // Work nav: scroll back up to the cards (scrollIntoView stays correct
+    // under the body zoom, unlike a native anchor jump)
+    document.querySelectorAll('.side-nav a[href^="#"]').forEach(function (link) {
       link.addEventListener('click', function (e) {
         e.preventDefault();
         document.querySelector(link.getAttribute('href'))
@@ -248,25 +241,21 @@
       });
     });
 
-    // Scroll reveals (skipped for prefers-reduced-motion via the CSS gate):
-    //   .in-view    — set once, the first time a section appears. Drives the
-    //                 project text, which settles in and then stays put.
-    //   .on-screen  — toggled, so the graphics rise from the bottom again
-    //                 every time their section is scrolled back to.
-    // The two thresholds give the toggle hysteresis: a section has to be a
-    // quarter visible to arrive and all but gone to leave, so a graphic
-    // parked near the edge of the viewport can't flicker.
+    // Cards fade up the first time they scroll into view (the CSS skips
+    // this for prefers-reduced-motion). Cards already on screen at load
+    // come in a beat apart, left to right.
     (function () {
+      var root = document.documentElement;
+      root.classList.add('reveal-ready');
       var observer = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          if (entry.intersectionRatio >= 0.25) {
-            entry.target.classList.add('in-view', 'on-screen');
-          } else if (entry.intersectionRatio <= 0.02) {
-            entry.target.classList.remove('on-screen');
-          }
+        var visible = entries.filter(function (e) { return e.isIntersecting; });
+        visible.forEach(function (entry, i) {
+          entry.target.style.transitionDelay = (i * 90) + 'ms';
+          entry.target.classList.add('in-view');
+          observer.unobserve(entry.target);
         });
-      }, { threshold: [0, 0.02, 0.25] });
-      document.querySelectorAll('.project').forEach(function (el) {
+      }, { threshold: 0.15 });
+      document.querySelectorAll('.card').forEach(function (el) {
         observer.observe(el);
       });
     })();
