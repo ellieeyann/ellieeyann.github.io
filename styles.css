@@ -113,15 +113,15 @@ body {
    starts the next row) lines up with the first card */
 .hero {
   grid-area: hero;
-  margin: 158.7px 0 89.36px;
+  margin: 158.7px 0 128px;
 }
 
 /* Line height is the design's line box plus its 18.3px paragraph gap,
    so the two lines land where Figma puts them */
 .hero-line {
   margin: 0;
-  font-size: 44px;
-  font-weight: 250;
+  font-size: 40px;
+  font-weight: 150;
   letter-spacing: -0.01em;
   line-height: 1.49271; /* the design's line box + paragraph gap, as a ratio */
   white-space: nowrap;
@@ -749,7 +749,7 @@ html.deck-open { overflow: hidden; }
   .hero { margin: 64px 0 0; }
 
   .hero-line {
-    font-size: 28px;
+    font-size: 26px;
     white-space: normal;
   }
 
@@ -760,7 +760,7 @@ html.deck-open { overflow: hidden; }
     position: static;
     flex-direction: row;
     gap: 24px;
-    margin: 48px 0 0;
+    margin: 64px 0 0;
     font-size: 16px;
   }
 
