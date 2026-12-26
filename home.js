@@ -185,7 +185,7 @@
   // Everything plays a little slower than recorded, for a calmer pace.
   var IN_FOCUS = 0.8;
   var OUT_OF_FOCUS = 0.25;
-  var VIDEO_SPEED = 0.6;
+  var VIDEO_SPEED = 0.75;
   var saveData = navigator.connection && navigator.connection.saveData;
   var videos = Array.prototype.slice.call(document.querySelectorAll('.card-video'));
   if (!calm && !saveData && videos.length && 'IntersectionObserver' in window) {
