@@ -47,6 +47,14 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preload" href="fonts/twk_lausanne/TWKLausanne-250.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
+<script>
+  // Holds the headline back until home.js types it in (not for reduced
+  // motion). If the script never runs, it shows anyway after 3s.
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.documentElement.classList.add('hero-pending');
+    setTimeout(function () { document.documentElement.classList.remove('hero-pending'); }, 3000);
+  }
+</script>
 </head>
 <body>
 
@@ -54,11 +62,15 @@
   <div class="page">
 
     <!-- ================= Hero ================= -->
-    <!-- The doodles sit in the sentence as inline boxes, so the words wrap
-         around them; they're decoration, so screen readers skip them -->
+    <!-- home.js types the visible copy in letter by letter; screen readers
+         get the plain sentence instead. The doodles sit in the sentence as
+         inline boxes so the words wrap around them on phones. -->
     <header class="hero">
-      <h1 class="hero-line">Ellie <span class="doodle doodle-ellie" aria-hidden="true"><img src="assets/v3/doodle-ellie.svg" alt=""></span> is a product designer<br class="hero-break">
-        shipping <span class="doodle doodle-plane" aria-hidden="true"><img src="assets/v3/doodle-plane.svg" alt=""></span> 0→1 experiences to 400k+&nbsp;users.</h1>
+      <h1 class="hero-line">
+        <span class="visually-hidden">Ellie is a product designer shipping 0→1 experiences to 400k+ users.</span>
+        <span class="hero-type" aria-hidden="true">Ellie <span class="doodle doodle-ellie"><span class="doodle-art"><img class="doodle-img" src="assets/v3/doodle-ellie.svg" alt=""></span></span> is a product designer<br class="hero-break">
+        shipping <span class="doodle doodle-plane"><span class="doodle-art"><img class="doodle-img" src="assets/v3/doodle-plane.svg" alt=""></span></span> 0→1 experiences to 400k+&nbsp;users.</span>
+      </h1>
     </header>
 
     <!-- ================= Side nav ================= -->
@@ -71,21 +83,31 @@
 
     <!-- ================= Work ================= -->
     <!-- A card with a deck opens it from anywhere on the card; its title
-         link is the keyboard and screen-reader route in -->
+         link is the keyboard and screen-reader route in. Each card's still
+         is its video's poster: home.js loads the videos, starts them all
+         at once, and fades each in over its still. -->
     <main class="work" id="work">
 
       <div class="work-row">
         <article class="card card--tasks" data-deck="task-management">
-          <div class="card-media"><img src="assets/v3/card-task-management.webp" width="1440" height="1200"
-               alt="Task progress card: food and beverage, general merchandise and specialty sales, each with a progress bar"></div>
+          <div class="card-media">
+            <img src="assets/v3/card-task-management.webp" width="1440" height="1200"
+                 alt="Task progress card: food and beverage, general merchandise and specialty sales, each with a progress bar">
+            <video class="card-video" data-src="assets/v3/video/task-management.mp4" width="1440" height="1200"
+                   muted loop playsinline preload="none" aria-hidden="true"></video>
+          </div>
           <p class="card-caption">
             <a class="card-title deck-link" href="#deck=task-management">Target Task Management</a>
             <span class="card-meta">Shipped / 2026</span>
           </p>
         </article>
         <article class="card card--avatars">
-          <div class="card-media"><img src="assets/v3/card-avatars.webp" width="1440" height="1200" loading="lazy"
-               alt="Illustrated avatar of a Target team member in a red shirt"></div>
+          <div class="card-media">
+            <img src="assets/v3/card-avatars.webp" width="1440" height="1200"
+                 alt="Illustrated avatar of a Target team member in a red shirt">
+            <video class="card-video" data-src="assets/v3/video/avatars.mp4" width="1440" height="1200"
+                   muted loop playsinline preload="none" aria-hidden="true"></video>
+          </div>
           <p class="card-caption">
             <span class="card-title">Target Avatars</span>
             <span class="card-meta">Shipped / 2026</span>
@@ -95,16 +117,24 @@
 
       <div class="work-row work-row--spread">
         <article class="card card--gemini">
-          <div class="card-media"><img src="assets/v3/card-gemini-arts-culture.webp" width="1440" height="1200" loading="lazy"
-               alt="“Ask Gemini” button"></div>
+          <div class="card-media">
+            <img src="assets/v3/card-gemini-arts-culture.webp" width="1440" height="1200" loading="lazy"
+                 alt="“Ask Gemini” button">
+            <video class="card-video" data-src="assets/v3/video/gemini-arts-culture.mp4" width="1080" height="900"
+                   muted loop playsinline preload="none" aria-hidden="true"></video>
+          </div>
           <p class="card-caption">
             <span class="card-title">Gemini x Google Arts &amp; Culture</span>
             <span class="card-meta">Concept / 2025</span>
           </p>
         </article>
         <article class="card card--maps" data-deck="culture-walk">
-          <div class="card-media"><img src="assets/v3/card-google-maps-ar.webp" width="1440" height="932" loading="lazy"
-               alt="Google Maps view of Lower Manhattan with a restaurant pin"></div>
+          <div class="card-media">
+            <img src="assets/v3/card-google-maps-ar.webp" width="1440" height="932" loading="lazy"
+                 alt="Google Maps view of Lower Manhattan with a restaurant pin">
+            <video class="card-video" data-src="assets/v3/video/google-maps-ar.mp4" width="1280" height="828"
+                   muted loop playsinline preload="none" aria-hidden="true"></video>
+          </div>
           <p class="card-caption">
             <a class="card-title deck-link" href="#deck=culture-walk">Google Maps AR</a>
             <span class="card-meta">Concept / 2024</span>
@@ -114,8 +144,12 @@
 
       <div class="work-row">
         <article class="card card--twins">
-          <div class="card-media"><img src="assets/v3/card-nyc-digital-twins.webp" width="1920" height="1080" loading="lazy"
-               alt="3D model of a row of New York City storefronts"></div>
+          <div class="card-media">
+            <img src="assets/v3/card-nyc-digital-twins.webp" width="1920" height="1080" loading="lazy"
+                 alt="3D model of a row of New York City storefronts">
+            <video class="card-video" data-src="assets/v3/video/nyc-digital-twins.mp4" width="1280" height="720"
+                   muted loop playsinline preload="none" aria-hidden="true"></video>
+          </div>
           <p class="card-caption">
             <span class="card-title">Digital twins of NYC</span>
             <span class="card-meta">HCI Research / 2024</span>
@@ -127,10 +161,13 @@
 
     <!-- ================= Footer ================= -->
     <footer class="footer">
-      <!-- Muji the cat and her ball of yarn -->
+      <!-- Muji the cat and her ball of yarn. The nested boxes let home.js
+           move her (.muji), turn her around (.muji-turn) and make her hop
+           and pounce (.muji-body) independently; the yarn rolls (.yarn)
+           while its ball spins. -->
       <div class="footer-mark" aria-hidden="true">
-        <img class="footer-muji" src="assets/v3/muji.svg" alt="">
-        <img class="footer-yarn" src="assets/v3/yarn.svg" alt="">
+        <div class="yarn"><img class="yarn-img" src="assets/v3/yarn.svg" alt=""></div>
+        <div class="muji"><div class="muji-turn"><img class="muji-body" src="assets/v3/muji.svg" alt=""></div></div>
       </div>
       <!-- Substack and Twitter are labels until their profile links are in -->
       <nav class="footer-links" aria-label="Elsewhere">
@@ -240,25 +277,6 @@
           .scrollIntoView({ behavior: 'smooth' });
       });
     });
-
-    // Cards fade up the first time they scroll into view (the CSS skips
-    // this for prefers-reduced-motion). Cards already on screen at load
-    // come in a beat apart, left to right.
-    (function () {
-      var root = document.documentElement;
-      root.classList.add('reveal-ready');
-      var observer = new IntersectionObserver(function (entries) {
-        var visible = entries.filter(function (e) { return e.isIntersecting; });
-        visible.forEach(function (entry, i) {
-          entry.target.style.transitionDelay = (i * 90) + 'ms';
-          entry.target.classList.add('in-view');
-          observer.unobserve(entry.target);
-        });
-      }, { threshold: 0.15 });
-      document.querySelectorAll('.card').forEach(function (el) {
-        observer.observe(el);
-      });
-    })();
 
     // Deck viewer. The URL hash is the source of truth: #deck=<slug>
     // opens a deck (with &slide=<n> kept current so links can be shared
@@ -683,6 +701,7 @@
       }
     })();
   </script>
+  <script src="home.js"></script>
 
 </body>
 </html>

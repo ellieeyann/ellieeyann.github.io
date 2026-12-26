@@ -129,9 +129,9 @@ body {
 
 /* Each doodle is a zero-height inline box hung from the top of its line,
    as wide as the gap the design leaves for it (less the spaces either
-   side, which stay real so the sentence copies cleanly). The drawing is
-   placed inside it, rotated as in Figma. Everything is in em so the
-   doodles scale with the type on phones. */
+   side, which stay real so the sentence copies cleanly). Inside it, the
+   drawing's box (.doodle-art) sits and turns as in Figma. Everything is
+   in em so the doodles scale with the type on phones. */
 .doodle {
   position: relative;
   display: inline-block;
@@ -139,31 +139,113 @@ body {
   vertical-align: top;
 }
 
-.doodle img {
+.doodle-art {
   position: absolute;
   display: block;
+}
+
+/* The drawing itself: an <img> until home.js swaps in the inline SVG */
+.doodle-img {
+  display: block;
+  width: 100%;
+  height: 100%;
   max-width: none;
+  overflow: visible;
 }
 
 .doodle-ellie { width: 1.49104em; }
 
-.doodle-ellie img {
+.doodle-ellie .doodle-art {
   left: 0.22083em;
   top: -0.02792em;
   width: 1.13815em;
   height: 1.41779em;
   transform-origin: 0.5779em 0.7177em;
-  transform: rotate(2.04deg);
+  rotate: 2.04deg;
 }
 
 .doodle-plane { width: 1.27792em; }
 
-.doodle-plane img {
+.doodle-plane .doodle-art {
   left: 0.09729em;
   top: 0.42583em;
   width: 1.20433em;
   height: 0.84617em;
-  transform: rotate(-12.59deg);
+  rotate: -12.59deg;
+}
+
+/* Blink: the eyes are two short strokes; squashed flat they read as
+   closed (home.js adds .is-blinking every few seconds) */
+.doodle-ellie .eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 70ms ease;
+}
+
+.doodle-ellie.is-blinking .eye { transform: scaleY(0.15); }
+
+/* Screen-reader copy of the headline */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- Headline motion (home.js) ----
+   Hidden before first paint (.hero-pending, set in the <head>), then
+   .is-typing runs each letter's fade on its own delay (--d), so the line
+   types itself out. The girl pops in when the typing reaches her; the
+   plane glides in from the left and banks into place. */
+.hero-pending .hero-type { visibility: hidden; }
+
+.is-typing .ch {
+  animation: type-in 0.32s cubic-bezier(0.2, 0.6, 0.3, 1) var(--d) both;
+}
+
+@keyframes type-in {
+  from { opacity: 0; filter: blur(3px); }
+  to   { opacity: 1; filter: none; }
+}
+
+.is-typing .doodle-ellie .doodle-art {
+  animation: girl-in 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) var(--d) both;
+}
+
+@keyframes girl-in {
+  from { opacity: 0; scale: 0.8; }
+  to   { opacity: 1; scale: 1; }
+}
+
+.is-typing .doodle-plane .doodle-art {
+  animation: plane-in 1.15s cubic-bezier(0.22, 0.75, 0.3, 1) var(--d) both;
+}
+
+/* It skims in from the left in the open space under "shipping", then
+   swoops up into place, nose first, and settles */
+@keyframes plane-in {
+  0%   { opacity: 0; translate: -7.5em 1.2em; transform: rotate(-4deg); }
+  14%  { opacity: 1; }
+  55%  { translate: -2.5em 1em; transform: rotate(-2deg); }
+  82%  { translate: -0.15em 0.1em; transform: rotate(-16deg); }
+  100% { opacity: 1; translate: 0 0; transform: none; }
+}
+
+/* Both drawings jitter like a hand-drawn line that won't sit still:
+   a few poses held for an eighth of a second each. The plane runs off
+   a different beat so they don't twitch in step. */
+@media (prefers-reduced-motion: no-preference) {
+  .doodle-img { animation: doodle-jitter 0.5s steps(1, end) infinite; }
+  .doodle-plane .doodle-img { animation-delay: -0.19s; }
+}
+
+@keyframes doodle-jitter {
+  0%   { transform: translate(0, 0) rotate(0deg); }
+  25%  { transform: translate(0.02em, -0.016em) rotate(-1.4deg); }
+  50%  { transform: translate(-0.016em, 0.02em) rotate(1deg); }
+  75%  { transform: translate(0.012em, 0.01em) rotate(-0.6deg); }
 }
 
 /* ---------------- Side nav ---------------- */
@@ -241,6 +323,7 @@ a.side-nav-item:hover { color: var(--text-primary); }
 .card--twins   { width: 518.63px; }
 
 .card-media {
+  position: relative;
   overflow: hidden;
   background: var(--bg-media);
 }
@@ -252,21 +335,33 @@ a.side-nav-item:hover { color: var(--text-primary); }
 .card--maps .card-media,
 .card--twins .card-media   { aspect-ratio: 518.63 / 335.11; }
 
-.card-media img {
+.card-media > img,
+.card-video {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+              opacity 0.7s cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 
-/* This one isn't a plain centred crop in Figma: the image is nudged
-   right and down inside its box. Placed the same way, in percentages of
-   the box so it holds on phones too. */
-.card--tasks .card-media { position: relative; }
-
-.card--tasks .card-media img {
+/* The video lies over its still and fades in once it's actually playing,
+   so a slow load (or a phone that won't autoplay) just shows the still */
+.card-video {
   position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.card-video.is-playing { opacity: 1; }
+
+/* The Task Management still isn't a plain centred crop in Figma: it's
+   nudged right and down inside its box. Placed the same way (video too),
+   in percentages of the box so it holds on phones. */
+.card--tasks .card-media > img,
+.card--tasks .card-video {
+  position: absolute;
+  inset: auto;
   left: 0.3766%;
   top: -15.322%;
   width: 99.861%;
@@ -297,7 +392,7 @@ a.side-nav-item:hover { color: var(--text-primary); }
 /* A card with a deck opens it from anywhere; the image eases in a touch
    on hover to say so */
 .card[data-deck] { cursor: pointer; }
-.card[data-deck]:hover .card-media img { transform: scale(1.02); }
+.card[data-deck]:hover .card-media > * { transform: scale(1.02); }
 
 .card-title:focus-visible {
   outline: 1px solid var(--text-primary);
@@ -322,40 +417,65 @@ a.side-nav-item:hover { color: var(--text-primary); }
 
 /* ---------------- Footer ---------------- */
 
+/* The drawings stand on the links' baseline: the mark has no text, so
+   baseline alignment uses its bottom edge, which is the floor Muji and
+   the yarn stand on. */
 .footer {
   grid-area: footer;
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin: 92.86px 53px 45.18px;
+  align-items: baseline;
+  margin: 92.86px 53px 49.5px;
 }
 
-/* Muji and her yarn, placed as they are in the design's footer frame */
+/* Muji and her yarn. Her play area is the open space to the right of
+   the mark (home.js keeps her well clear of the links); she's drawn in
+   front, so the yarn can roll behind her. */
 .footer-mark {
   position: relative;
   flex: none;
   width: 190px;
-  height: 112.82px;
+  height: 105px;
 }
 
-.footer-mark img {
+.muji,
+.yarn {
   position: absolute;
-  display: block;
-  max-width: none;
 }
 
-.footer-muji {
+.muji {
+  z-index: 2;
   left: 17.06px;
   top: 7.65px;
   width: 77.36px;
   height: 97.09px;
 }
 
-.footer-yarn {
+.muji-turn,
+.muji-body,
+.yarn-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+
+.muji-body { transform-origin: 50% 100%; }
+
+.yarn {
+  z-index: 1;
   left: 103.42px;
-  top: 64.42px;
+  top: 71.1px;
   width: 88.16px;
   height: 33.77px;
+}
+
+.yarn-img { overflow: visible; }
+
+/* Spins about the middle of the ball (in the yarn drawing's own units) */
+.yarn-ball {
+  transform-box: view-box;
+  transform-origin: 70.3px 16.9px;
 }
 
 /* Four 150px cells, each label centred in its own */
@@ -776,8 +896,9 @@ html.deck-open { overflow: hidden; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card-media img { transition: none; }
-  .card[data-deck]:hover .card-media img { transform: none; }
+  .card-video { display: none; }
+  .card-media > img { transition: none; }
+  .card[data-deck]:hover .card-media > * { transform: none; }
   .deck,
   .deck-bar,
   .deck-frame,

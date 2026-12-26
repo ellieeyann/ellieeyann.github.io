@@ -1,0 +1,393 @@
+// Homepage motion (v3).
+//
+//   1. The headline types itself in, letter by letter. The girl pops in
+//      when the typing reaches her and blinks every few seconds; the
+//      paper plane glides in from the left. Both jitter (styles.css).
+//   2. As the plane lands, the cards fade up.
+//   3. The card videos load in the background and all start together,
+//      each fading in over its still.
+//   4. In the footer, Muji plays with her yarn: she bats it away, chases
+//      it, swats it back, and runs home after it.
+//
+// All of it is skipped for prefers-reduced-motion (and the videos for
+// Save-Data); the page is complete without this script.
+
+(function () {
+  'use strict';
+
+  var root = document.documentElement;
+  var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function wait(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
+
+  // Swaps an <img> of an SVG for the SVG itself, so its parts can move.
+  // Resolves with the new <svg>, or null if it couldn't be fetched (the
+  // drawing then just stays as it is).
+  function inlineSvg(img) {
+    if (!img) return Promise.resolve(null);
+    return fetch(img.getAttribute('src'))
+      .then(function (response) {
+        if (!response.ok) throw new Error(response.status);
+        return response.text();
+      })
+      .then(function (text) {
+        var parsed = new DOMParser().parseFromString(text, 'image/svg+xml').documentElement;
+        if (parsed.nodeName.toLowerCase() !== 'svg') throw new Error('not an svg');
+        var svg = document.importNode(parsed, true);
+        // Sized by its box in CSS, like the <img> was
+        svg.removeAttribute('width');
+        svg.removeAttribute('height');
+        svg.removeAttribute('style');
+        svg.setAttribute('class', img.getAttribute('class'));
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('focusable', 'false');
+        img.replaceWith(svg);
+        return svg;
+      })
+      .catch(function () { return null; });
+  }
+
+  // ---------------- 1. Headline ----------------
+
+  var CHAR = 34;        // ms between letters
+  var SPACE = 24;       // extra beat at a space
+  var NEW_LINE = 160;   // the pause at the line break
+  var GIRL_BEAT = 240;  // typing waits this long after the girl pops in
+  var PLANE_BEAT = 420; // …and this long after the plane sets off
+  var LEAD_IN = 250;
+
+  var typeEl = document.querySelector('.hero-type');
+  var hero = typeEl && typeEl.closest('.hero');
+
+  // Wraps every letter in a span with its own start time (--d), and gives
+  // each doodle the time the typing reaches it. Spaces stay plain text so
+  // the line wraps and spaces exactly as before. Returns those moments.
+  function scheduleTyping() {
+    var t = LEAD_IN;
+    var moments = {};
+    Array.prototype.slice.call(typeEl.childNodes).forEach(function (node) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        var frag = document.createDocumentFragment();
+        node.data.split(/(\s+)/).forEach(function (part) {
+          if (!part) return;
+          if (/^\s+$/.test(part)) {
+            frag.appendChild(document.createTextNode(part));
+            t += SPACE;
+            return;
+          }
+          Array.from(part).forEach(function (letter) {
+            var span = document.createElement('span');
+            span.className = 'ch';
+            span.textContent = letter;
+            span.style.setProperty('--d', t + 'ms');
+            frag.appendChild(span);
+            t += CHAR;
+          });
+        });
+        node.replaceWith(frag);
+      } else if (node.nodeName === 'BR') {
+        t += NEW_LINE;
+      } else if (node.classList && node.classList.contains('doodle')) {
+        node.style.setProperty('--d', t + 'ms');
+        if (node.classList.contains('doodle-ellie')) {
+          moments.girl = t;
+          t += GIRL_BEAT;
+        } else {
+          moments.plane = t;
+          t += PLANE_BEAT;
+        }
+      }
+    });
+    moments.end = t;
+    return moments;
+  }
+
+  // Marks the girl's eyes (two short strokes in the Figma export) and
+  // blinks them every few seconds, now and then twice in a row
+  function startBlinking(svg) {
+    if (!svg) return;
+    ['Vector 942', 'Vector 943'].forEach(function (id) {
+      var eye = svg.querySelector('[id="' + id + '"]');
+      if (eye) eye.classList.add('eye');
+    });
+    var doodle = svg.closest('.doodle');
+    function blink(then) {
+      doodle.classList.add('is-blinking');
+      setTimeout(function () {
+        doodle.classList.remove('is-blinking');
+        then();
+      }, 130);
+    }
+    (function next() {
+      setTimeout(function () {
+        blink(function () {
+          if (Math.random() < 0.25) setTimeout(function () { blink(next); }, 170);
+          else next();
+        });
+      }, 2200 + Math.random() * 3300);
+    })();
+  }
+
+  // Resolves when the cards should come in
+  var cardsCue;
+  if (calm || !typeEl) {
+    root.classList.remove('hero-pending');
+    cardsCue = Promise.resolve();
+  } else {
+    var moments = scheduleTyping();
+    var girlReady = inlineSvg(hero.querySelector('.doodle-ellie .doodle-img')).then(startBlinking);
+    var fontsReady = document.fonts ? document.fonts.ready : null;
+    // Start once the font and the girl are in, or after 1.5s regardless
+    cardsCue = Promise.race([Promise.all([fontsReady, girlReady]), wait(1500)])
+      .then(function () {
+        hero.classList.add('is-typing');
+        root.classList.remove('hero-pending');
+        return wait(moments.plane);
+      });
+  }
+
+  // ---------------- 2. Cards ----------------
+
+  // Each card fades up the first time it's on screen; ones already on
+  // screen when the cue comes arrive a beat apart, left to right
+  var cards = document.querySelectorAll('.card');
+  if (!calm && cards.length && 'IntersectionObserver' in window) {
+    root.classList.add('reveal-ready');
+    cardsCue.then(function () {
+      var observer = new IntersectionObserver(function (entries) {
+        entries.filter(function (e) { return e.isIntersecting; }).forEach(function (entry, i) {
+          entry.target.style.transitionDelay = (i * 90) + 'ms';
+          entry.target.classList.add('in-view');
+          observer.unobserve(entry.target);
+        });
+      }, { threshold: 0.15 });
+      cards.forEach(function (card) { observer.observe(card); });
+    });
+  }
+
+  // ---------------- 3. Card videos ----------------
+
+  // All five buffer from the start and begin together once every one can
+  // play (or after 5s, so one slow file can't hold the rest back), and no
+  // earlier than the cards' cue. They're left running off screen so they
+  // stay in step.
+  var saveData = navigator.connection && navigator.connection.saveData;
+  var videos = Array.prototype.slice.call(document.querySelectorAll('.card-video'));
+  if (!calm && !saveData && videos.length) {
+    var allReady = new Promise(function (resolve) {
+      var waiting = videos.length;
+      videos.forEach(function (video) {
+        video.addEventListener('canplay', function () {
+          if (--waiting === 0) resolve();
+        }, { once: true });
+      });
+      setTimeout(resolve, 5000);
+    });
+    videos.forEach(function (video) {
+      video.addEventListener('playing', function () { video.classList.add('is-playing'); });
+      video.muted = true;
+      video.preload = 'auto';
+      video.src = video.dataset.src;
+    });
+    Promise.all([allReady, cardsCue]).then(function () {
+      videos.forEach(function (video) {
+        try { video.currentTime = 0; } catch (e) {}
+        var playing = video.play();
+        if (playing && playing.catch) playing.catch(function () {}); // autoplay refused: the still stays
+      });
+    });
+  }
+
+  // ---------------- 4. Muji and the yarn ----------------
+
+  var mark = document.querySelector('.footer-mark');
+  if (!calm && mark && Element.prototype.animate) {
+    var muji = mark.querySelector('.muji');       // where she is
+    var turn = mark.querySelector('.muji-turn');  // which way she faces
+    var body = mark.querySelector('.muji-body');  // hops, wiggles, pounces
+    var yarn = mark.querySelector('.yarn');       // where the yarn is
+    var ball = null;                              // the spinning part
+
+    var BALL_RADIUS = 16;  // px; how far the ball rolls per radian of spin
+    var MAX_TRAVEL = 330;  // px; keeps her well clear of the links
+
+    var catX = 0, facing = 1, yarnX = 0, spin = 0;
+
+    // Runs a Web Animation and keeps its end state as the element's style
+    function run(el, frames, options) {
+      var anim = el.animate(frames, Object.assign({ fill: 'forwards' }, options));
+      return anim.finished.then(function () {
+        try { anim.commitStyles(); } catch (e) {}
+        anim.cancel();
+      });
+    }
+
+    // How far the yarn can roll: a fixed stretch on desktop (the page is
+    // laid out at 1512px), and whatever's free beside the mark on phones
+    function travel() {
+      if (document.body.style.zoom) return MAX_TRAVEL;
+      var free = mark.parentElement.clientWidth - mark.offsetWidth - 16;
+      return Math.max(0, Math.min(MAX_TRAVEL, free));
+    }
+
+    // Rear in the air, then rocking side to side about the front paws
+    function wiggle() {
+      body.style.transformOrigin = '85% 100%';
+      return run(body, [
+        { transform: 'none' },
+        { transform: 'rotate(3deg)' },
+        { transform: 'rotate(-3deg)' },
+        { transform: 'rotate(3deg)' },
+        { transform: 'rotate(-2deg)' },
+        { transform: 'none' }
+      ], { duration: 560, easing: 'ease-in-out' });
+    }
+
+    // Rears up and strikes forward. Resolves the moment the paws land.
+    function pounce() {
+      body.style.transformOrigin = '20% 100%';
+      run(body, [
+        { transform: 'none', offset: 0 },
+        { transform: 'translateX(2px) rotate(-12deg)', offset: 0.35 },
+        { transform: 'translateX(12px) rotate(4deg)', offset: 0.6 },
+        { transform: 'none', offset: 1 }
+      ], { duration: 440, easing: 'ease-out' });
+      return wait(260);
+    }
+
+    // Bounds along to x with little hops (she has one pose, so the hop
+    // and a stretch-and-tilt carry the run)
+    function dash(toX, duration) {
+      var hops = Math.max(2, Math.round(duration / 190));
+      body.style.transformOrigin = '50% 100%';
+      run(body, [
+        { transform: 'none' },
+        { transform: 'translateY(-6px) rotate(-5deg) scale(1.05, 0.97)', offset: 0.4 },
+        { transform: 'translateY(-2px) rotate(2deg)', offset: 0.75 },
+        { transform: 'none' }
+      ], { duration: duration / hops, iterations: hops });
+      var fromX = catX;
+      catX = toX;
+      return run(muji, [
+        { transform: 'translateX(' + fromX + 'px)' },
+        { transform: 'translateX(' + toX + 'px)' }
+      ], { duration: duration, easing: 'cubic-bezier(0.45, 0, 0.55, 1)' });
+    }
+
+    // Turns around (a quick squash through edge-on)
+    function about() {
+      var from = facing;
+      facing = -facing;
+      return run(turn, [
+        { transform: 'scaleX(' + from + ')' },
+        { transform: 'scaleX(' + facing + ')' }
+      ], { duration: 220, easing: 'ease-in-out' });
+    }
+
+    // Rolls the yarn to x, slowing to a stop, the ball spinning to match
+    function roll(toX, duration) {
+      var fromX = yarnX;
+      var fromSpin = spin;
+      yarnX = toX;
+      spin = fromSpin + (toX - fromX) / BALL_RADIUS * 180 / Math.PI;
+      var easing = 'cubic-bezier(0.15, 0.7, 0.3, 1)';
+      if (ball) {
+        run(ball, [
+          { transform: 'rotate(' + fromSpin + 'deg)' },
+          { transform: 'rotate(' + spin + 'deg)' }
+        ], { duration: duration, easing: easing });
+      }
+      return run(yarn, [
+        { transform: 'translateX(' + fromX + 'px)' },
+        { transform: 'translateX(' + toX + 'px)' }
+      ], { duration: duration, easing: easing });
+    }
+
+    // Resolves once the footer is on screen (the loop rests while it isn't)
+    var onScreen = false, wakers = [];
+    new IntersectionObserver(function (entries) {
+      onScreen = entries[0].isIntersecting;
+      if (onScreen) wakers.splice(0).forEach(function (wake) { wake(); });
+    }).observe(mark);
+    function whenOnScreen() {
+      return onScreen ? Promise.resolve() : new Promise(function (wake) { wakers.push(wake); });
+    }
+
+    // One play bout, ending where it started (yarn home, Muji facing it)
+    function bout() {
+      var distance = travel();
+      if (distance < 40) return wait(4000); // no room to play
+      var rollingBack;
+      return whenOnScreen()
+        .then(wiggle)
+        .then(pounce)
+        .then(function () {
+          roll(distance, 1500);   // batted away…
+          return wait(420);
+        })
+        .then(function () { return dash(distance, 1200); })  // …chased…
+        .then(function () { return wait(250); })
+        .then(wiggle)
+        .then(pounce)
+        .then(function () {
+          rollingBack = roll(0, 1600);  // …swatted back behind her…
+          return wait(450);
+        })
+        .then(about)
+        .then(function () { return dash(0, 1250); })  // …and chased home
+        .then(function () { return rollingBack; })
+        .then(function () { return wait(200); })
+        .then(about)
+        .then(function () { return wait(1800); });
+    }
+
+    // The yarn's string and ball are one stroke in the drawing; split them
+    // so only the ball spins: the stroke is drawn twice, once masked to
+    // outside the ball (the string, which stays put) and once clipped to
+    // inside it (the ball's outline, which spins with the strands).
+    function rigYarn(svg) {
+      if (!svg) return;
+      var ns = 'http://www.w3.org/2000/svg';
+      var stroke = svg.querySelector('[id="Vector 1040"]');
+      if (!stroke) return;
+      var cx = 70.3, cy = 16.9, r = 17;
+      function el(name, attrs) {
+        var node = document.createElementNS(ns, name);
+        Object.keys(attrs).forEach(function (k) { node.setAttribute(k, attrs[k]); });
+        return node;
+      }
+      var defs = el('defs', {});
+      var mask = el('mask', { id: 'yarn-string-mask', maskUnits: 'userSpaceOnUse', x: -10, y: -10, width: 120, height: 60 });
+      mask.appendChild(el('rect', { x: -10, y: -10, width: 120, height: 60, fill: 'white' }));
+      mask.appendChild(el('circle', { cx: cx, cy: cy, r: r, fill: 'black' }));
+      var clip = el('clipPath', { id: 'yarn-ball-clip' });
+      clip.appendChild(el('circle', { cx: cx, cy: cy, r: r }));
+      defs.appendChild(mask);
+      defs.appendChild(clip);
+      svg.insertBefore(defs, svg.firstChild);
+
+      var group = stroke.parentNode;
+      var string = el('g', { mask: 'url(#yarn-string-mask)' });
+      string.appendChild(stroke.cloneNode(true));
+      var spinner = el('g', { class: 'yarn-ball' });
+      var outline = el('g', { 'clip-path': 'url(#yarn-ball-clip)' });
+      group.insertBefore(string, stroke);
+      group.insertBefore(spinner, stroke);
+      outline.appendChild(stroke);
+      spinner.appendChild(outline);
+      // The strands inside the ball
+      Array.prototype.slice.call(group.querySelectorAll('path')).forEach(function (path) {
+        if (!spinner.contains(path) && !string.contains(path)) spinner.appendChild(path);
+      });
+      ball = spinner;
+    }
+
+    inlineSvg(mark.querySelector('.yarn-img')).then(rigYarn).then(function () {
+      return cardsCue;
+    }).then(function loop() {
+      return bout().then(loop);
+    });
+  }
+})();
