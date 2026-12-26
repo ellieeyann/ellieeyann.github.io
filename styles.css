@@ -22,12 +22,11 @@
   font-display: swap;
 }
 
-/* For devices without Baskerville (Windows, Android): Libre Baskerville
-   italic, Latin only (SIL Open Font License, fonts/libre_baskerville/OFL.txt).
-   Macs and iPhones use their own Baskerville and never download it. */
+/* Baskervville (ANRT, SIL Open Font License, fonts/baskervville/OFL.txt):
+   the italic the Figma uses for whatever is active. Latin only. */
 @font-face {
-  font-family: 'Libre Baskerville';
-  src: url('fonts/libre_baskerville/LibreBaskerville-Italic-latin.woff2') format('woff2');
+  font-family: 'Baskervville';
+  src: url('fonts/baskervville/Baskervville-Italic-latin.woff2') format('woff2');
   font-weight: 400;
   font-style: italic;
   font-display: swap;
@@ -42,7 +41,7 @@
   --bg-media: #F4F4F2;     /* card placeholder while an image loads */
 
   --font-display: 'TWK Lausanne', 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  --font-active: 'Baskerville', 'Libre Baskerville', 'Baskerville Old Face', Georgia, serif;
+  --font-active: 'Baskervville', Baskerville, Georgia, serif;
 }
 
 * { box-sizing: border-box; }
@@ -223,17 +222,17 @@ body {
 /* Starts level with the first card; once scrolling brings it to the
    middle of the window it stays there, centred, while the cards scroll
    past, and leaves with the last row. (A sticky offset in % is a share
-   of the window's height; 70px is half the nav's own height: four 20px
-   lines, 20px apart.) */
+   of the window's height; 59.5px is half the nav's own height, 119px as
+   in Figma: Work's 23px line, then three 20px lines, 12px apart.) */
 .side-nav {
   grid-area: nav;
   align-self: start;
   position: sticky;
-  top: calc(50% - 70px);
+  top: calc(50% - 59.5px);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 20px;
+  gap: 12px;
   margin-left: 55px;
   font-size: 18px;
   font-weight: 150;
@@ -396,6 +395,10 @@ body {
 .side-nav-item,
 .footer-links > *,
 .card-title { line-height: 20px; }
+
+/* Except Work, the current page, which keeps Baskervville's own line
+   height (23px at 18px), as it has in Figma */
+.side-nav-item.is-current { line-height: normal; }
 
 .side-nav-item.is-current,
 a.side-nav-item:hover,
@@ -818,6 +821,7 @@ html.deck-open { overflow: hidden; }
   .side-nav {
     position: static;
     flex-direction: row;
+    align-items: baseline;
     gap: 24px;
     margin: 64px 0 0;
     font-size: 16px;
