@@ -227,16 +227,17 @@ body {
 /* Starts level with the first card; once scrolling brings it to the
    middle of the window it stays there, centred, while the cards scroll
    past, and leaves with the last row. (A sticky offset in % is a share
-   of the window's height; 42px is half the nav's own height.) */
+   of the window's height; 70px is half the nav's own height: four 20px
+   lines, 20px apart.) */
 .side-nav {
   grid-area: nav;
   align-self: start;
   position: sticky;
-  top: calc(50% - 42px);
+  top: calc(50% - 70px);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 12px;
+  gap: 20px;
   margin-left: 55px;
   font-size: 18px;
   font-weight: 150;
@@ -277,27 +278,28 @@ a.side-nav-item:hover { color: var(--text-primary); }
   gap: 74px;
 }
 
+/* Cards in a row share the column: each takes its Figma width's share of
+   what's left after the gap, so a row always spans the full 958px and its
+   cards stay one height. The gap is wider than the design's 32–37px. */
 .work-row {
+  --card-gap: 48px;
   display: flex;
   align-items: flex-start;
-  gap: 31.916px;
+  gap: var(--card-gap);
 }
 
-.work-row--spread {
-  justify-content: space-between;
-  gap: 0;
+.card { min-width: 0; }
+
+.card--tasks   { flex: 531.04 1 0; }
+.card--avatars { flex: 395.04 1 0; }
+.card--gemini  { flex: 402.14 1 0; }
+.card--maps    { flex: 518.63 1 0; }
+
+/* On its own in the last row, as wide as the Maps AR card above it */
+.card--twins {
+  flex: none;
+  width: calc((100% - var(--card-gap)) * 518.63 / 920.77);
 }
-
-/* Cards keep the design's widths; the image box takes its height from
-   its aspect ratio, and the image is cropped to fill it, centred, the
-   way Figma's "fill" does */
-.card { flex: none; }
-
-.card--tasks   { width: 531.04px; }
-.card--avatars { width: 395.04px; }
-.card--gemini  { width: 402.14px; }
-.card--maps,
-.card--twins   { width: 518.63px; }
 
 .card-media {
   position: relative;
@@ -849,7 +851,10 @@ html.deck-open { overflow: hidden; }
   .card--avatars,
   .card--gemini,
   .card--maps,
-  .card--twins { width: 100%; }
+  .card--twins {
+    flex: none;
+    width: 100%;
+  }
 
   .card-caption {
     margin-top: 12px;
