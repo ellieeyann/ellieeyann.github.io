@@ -388,14 +388,15 @@ a.side-nav-item:hover { color: var(--text-primary); }
   margin: 209px 0 91.6px;
 }
 
-/* Left-aligned labels, as far apart as the cards in a row */
+/* Left-aligned labels, as far apart as the cards in a row, set like the
+   card titles (light, black); links grey on hover */
 .footer-links {
   display: flex;
   gap: 48px;
   font-size: 18px;
-  font-weight: 250;
+  font-weight: 150;
   line-height: normal;
-  color: var(--text-muted);
+  color: var(--text-primary);
 }
 
 .footer-links a {
@@ -404,7 +405,7 @@ a.side-nav-item:hover { color: var(--text-primary); }
   transition: color 0.2s ease;
 }
 
-.footer-links a:hover { color: var(--text-primary); }
+.footer-links a:hover { color: var(--text-muted); }
 
 .footer-links a:focus-visible {
   outline: 1px solid var(--text-primary);
