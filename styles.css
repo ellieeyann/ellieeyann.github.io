@@ -138,7 +138,10 @@ body {
   vertical-align: top;
 }
 
-/* The drawing's frame: Figma's bounding box around the tilted drawing */
+/* Each drawing is ellie-icons.html's SVG (tilt built in), and its box is
+   that SVG's viewBox, placed so the drawing lands exactly on the Figma
+   one. Matched line by line: the girl's units are 1/2.0066 of a Figma
+   pixel, the plane's 1/1.9677. */
 .doodle-art {
   position: absolute;
   display: block;
@@ -147,53 +150,31 @@ body {
 .doodle-ellie { width: 1.49104em; }
 
 .doodle-ellie .doodle-art {
-  left: 0.23208em;
-  top: -0.01167em;
-  width: 1.13331em;
-  height: 1.40285em;
+  left: 0.15029em;
+  top: -0.09485em;
+  width: 1.2874em;
+  height: 1.51581em;
 }
 
 .doodle-plane { width: 1.27792em; }
 
 .doodle-plane .doodle-art {
-  left: 0.05833em;
-  top: 0.34354em;
-  width: 1.28229em;
-  height: 1.01077em;
+  left: 0.01813em;
+  top: 0.2603em;
+  width: 1.24933em;
+  height: 1.1011em;
 }
 
-/* home.js swaps each <img> for its SVG, rigged for icon-motion.js with
-   the tilt built in, so it simply fills the frame (and can move outside
-   it). Until then, or with reduced motion, the <img> is the drawing,
-   placed and tilted as in Figma. */
+/* The <img> until home.js swaps in the same SVG inline so icon-motion.js
+   can move its parts; either way it fills the box. The SVG can draw
+   outside it (the plane flies in from well outside). */
+.doodle-art > img,
 .doodle-art > svg {
   display: block;
   width: 100%;
   height: 100%;
-  overflow: visible;
-}
-
-.doodle-art > img {
-  position: absolute;
-  display: block;
   max-width: none;
-}
-
-.doodle-ellie .doodle-art > img {
-  left: -0.01125em;
-  top: -0.01625em;
-  width: 1.13815em;
-  height: 1.41779em;
-  transform-origin: 0.5779em 0.7177em;
-  rotate: 2.04deg;
-}
-
-.doodle-plane .doodle-art > img {
-  left: 0.03896em;
-  top: 0.08226em;
-  width: 1.20433em;
-  height: 0.84617em;
-  rotate: -12.59deg;
+  overflow: visible;
 }
 
 /* Screen-reader copy of the headline */

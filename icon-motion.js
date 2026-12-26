@@ -8,12 +8,7 @@
      IconMotion.flyIn(planeSvg, {delay:1.2})      // plane swoops in along a curve, banks and settles
      IconMotion.popHop(avatarSvg)                 // alternate avatar entrance: squash-stretch pop + hop
    Every entrance takes {delay (s), speed (default 1.5), onVisible (default true: waits until on screen)}.
-   With prefers-reduced-motion the icons sit at rest and the boil stays off.
-
-   Adapted for ellieeyann.com: peekaboo, popHop and flyIn also take {rig: {...}}, which overrides
-   the avatar (AV) or plane (PL) geometry below. The site's drawings are the Figma exports at their
-   own scale, so home.js passes their measurements instead of ellie-icons.html's. Nothing else
-   is changed. */
+   With prefers-reduced-motion the icons sit at rest and the boil stays off. */
 (function (root) {
   const NS = 'http://www.w3.org/2000/svg', PI = Math.PI;
   const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -97,28 +92,26 @@
   // eye blink every 3.6 take-seconds (2.4 s at 1.5x); returns eye height 0..1
   const blink = e => { if (e < 0) return 1; const ph = (e + 2.6) % 3.6; return ph < .16 ? 1 - .85 * Math.sin(PI * ph / .16) : 1; };
   const AV = { pivotX: 214, chinY: 505, footY: 531, eyeL: [194.9, 457.4], eyeR: [233.9, 453.7], smile: [215, 460], rise: 175 };
-  const eyes = (svg, s, A = AV) => {
-    tf(part(svg, 'eye-l'), { sy: s, px: A.eyeL[0], py: A.eyeL[1] });
-    tf(part(svg, 'eye-r'), { sy: s, px: A.eyeR[0], py: A.eyeR[1] });
+  const eyes = (svg, s) => {
+    tf(part(svg, 'eye-l'), { sy: s, px: AV.eyeL[0], py: AV.eyeL[1] });
+    tf(part(svg, 'eye-r'), { sy: s, px: AV.eyeR[0], py: AV.eyeR[1] });
   };
 
   // Peek-a-boo: rises up from behind its own bottom edge (clip-path), eyes squinted,
   // overshoots, tilts its head with a damped wiggle, eyes pop open, smile pops on, then blinks.
   function peekaboo(svg, opts = {}) {
-    const A = { ...AV, ...opts.rig };
     const av = part(svg, 'avatar'), smile = part(svg, 'smile');
     play(svg, t => {
       if (t < 0) { op(av, 0); return; }
       op(av, 1);
-      tf(av, { y: (1 - E.back(sg(t, 0, .55), 1.4)) * A.rise, r: wob(t - .5, 1.5, 3.2) * 9, px: A.pivotX, py: A.chinY });
-      eyes(svg, t < .62 ? .08 : blink(t - 1.7), A);
-      tf(smile, { s: E.back(sg(t, .66, .86), 2.4), px: A.smile[0], py: A.smile[1] });
-    }, { ...opts, rest: () => { op(av, 1); tf(av, {}); eyes(svg, 1, A); tf(smile, {}); } });
+      tf(av, { y: (1 - E.back(sg(t, 0, .55), 1.4)) * AV.rise, r: wob(t - .5, 1.5, 3.2) * 9, px: AV.pivotX, py: AV.chinY });
+      eyes(svg, t < .62 ? .08 : blink(t - 1.7));
+      tf(smile, { s: E.back(sg(t, .66, .86), 2.4), px: AV.smile[0], py: AV.smile[1] });
+    }, { ...opts, rest: () => { op(av, 1); tf(av, {}); eyes(svg, 1); tf(smile, {}); } });
   }
 
   // Pop & hop (alternate): springs up from nothing with squash and stretch, then a happy little hop.
   function popHop(svg, opts = {}) {
-    const A = { ...AV, ...opts.rig };
     const av = part(svg, 'avatar');
     svg.querySelector('[data-part="avatar-wrap"]')?.removeAttribute('clip-path');
     play(svg, t => {
@@ -131,9 +124,9 @@
       const y = -46 * Math.sin(PI * hp);
       if (hp > 0 && hp < 1) { sy *= 1 + .07 * Math.sin(PI * hp); sx *= 1 - .05 * Math.sin(PI * hp); }       // stretch in the air
       const l = wob(t - 1.12, 2.6, 7) * .16; sy *= 1 - l; sx *= 1 + l;                                      // landing jiggle
-      tf(av, { y, sx, sy, px: A.pivotX, py: A.footY });
-      eyes(svg, t > .75 && t < 1.12 ? .12 : blink(t - 1.6), A);
-    }, { ...opts, rest: () => { op(av, 1); tf(av, {}); eyes(svg, 1, A); } });
+      tf(av, { y, sx, sy, px: AV.pivotX, py: AV.footY });
+      eyes(svg, t > .75 && t < 1.12 ? .12 : blink(t - 1.6));
+    }, { ...opts, rest: () => { op(av, 1); tf(av, {}); eyes(svg, 1); } });
   }
 
   /* ---------- paper plane ---------- */
@@ -163,14 +156,13 @@
   // Fly in: follows the curve nose-first (banking with the path), grows from 55% to full size,
   // levels out over the last stretch, then settles with a small damped wobble.
   function flyIn(svg, opts = {}) {
-    const P = { ...PL, ...opts.rig };
-    const pl = part(svg, 'plane'), L = lut(P.path);
+    const pl = part(svg, 'plane'), L = lut(PL.path);
     play(svg, t => {
       if (t < 0) { op(pl, 0); return; }
       const p = E.sine(sg(t, 0, .95)), m = at(L, p);
-      let r = nAng(m.a - P.heading);
+      let r = nAng(m.a - PL.heading);
       r = lerp(r, 0, E.io(sg(p, .72, 1)));
-      tf(pl, { x: m.x, y: m.y, r: r + wob(t - .95, 2.4, 5) * 6, s: .55 + .45 * E.out(p), px: P.pivot[0], py: P.pivot[1] });
+      tf(pl, { x: m.x, y: m.y, r: r + wob(t - .95, 2.4, 5) * 6, s: .55 + .45 * E.out(p), px: PL.pivot[0], py: PL.pivot[1] });
       op(pl, sg(t, 0, .06));
     }, { duration: 3, ...opts, rest: () => { op(pl, 1); tf(pl, {}); } });
   }
