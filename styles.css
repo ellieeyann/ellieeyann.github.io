@@ -103,7 +103,7 @@ body {
   grid-template-areas:
     ".      hero   ."
     "nav    work   ."
-    "footer footer footer";
+    ".      footer .";
   width: 1512px;
 }
 
@@ -379,28 +379,23 @@ a.side-nav-item:hover { color: var(--text-primary); }
 
 /* ---------------- Footer ---------------- */
 
-/* Just the links for now, on the right, at the height Figma has them
-   (centred in its footer row) */
+/* Just the links for now, in the cards' column so they start on the
+   same left edge, with 1.5x the design's space above them */
 .footer {
   grid-area: footer;
   display: flex;
-  justify-content: flex-end;
-  margin: 139.3px 53px 91.6px;
+  justify-content: flex-start;
+  margin: 209px 0 91.6px;
 }
 
-/* Four 150px cells, each label centred in its own */
+/* Left-aligned labels, as far apart as the cards in a row */
 .footer-links {
   display: flex;
-  gap: 8px;
+  gap: 48px;
   font-size: 18px;
   font-weight: 250;
   line-height: normal;
   color: var(--text-muted);
-}
-
-.footer-links > * {
-  width: 150px;
-  text-align: center;
 }
 
 .footer-links a {
@@ -796,7 +791,7 @@ html.deck-open { overflow: hidden; }
     flex-direction: column;
     align-items: flex-start;
     gap: 24px;
-    margin: 80px 0 40px;
+    margin: 120px 0 40px;
   }
 
   .footer-links {
@@ -805,7 +800,6 @@ html.deck-open { overflow: hidden; }
     font-size: 16px;
   }
 
-  .footer-links > * { width: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
