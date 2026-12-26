@@ -1039,7 +1039,6 @@ html.deck-open { overflow: hidden; }
 
   .hero-break { display: none; }
 
-  /* The dot hangs in the gutter, so the words line up with the hero */
   .side-nav {
     position: static;
     flex-direction: row;
@@ -1049,7 +1048,10 @@ html.deck-open { overflow: hidden; }
     font-size: 16px;
   }
 
-  .side-nav-item.is-current::before { top: 5.5px; left: -15px; }
+  /* The current page's dot sits inside the row, its left edge on the
+     headline's, with the label moved over to make room */
+  .side-nav-item.is-current { padding-left: 15px; }
+  .side-nav-item.is-current::before { top: 5.5px; left: 0; }
 
   .work {
     gap: 48px;
