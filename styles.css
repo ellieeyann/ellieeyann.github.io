@@ -23,11 +23,21 @@
 }
 
 /* Baskervville (ANRT, SIL Open Font License, fonts/baskervville/OFL.txt):
-   the italic the Figma uses for whatever is active. Latin only. */
+   the serif the Figma uses for whatever is active, and for the Play page's
+   writing. Two variable files (upright and italic, each 400-700), Latin. */
+@font-face {
+  font-family: 'Baskervville';
+  src: url('fonts/baskervville/Baskervville-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 @font-face {
   font-family: 'Baskervville';
   src: url('fonts/baskervville/Baskervville-Italic-latin.woff2') format('woff2');
-  font-weight: 400;
+  font-weight: 400 700;
   font-style: italic;
   font-display: swap;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
@@ -41,7 +51,8 @@
   --bg-media: #F4F4F2;     /* card placeholder while an image loads */
 
   --font-display: 'TWK Lausanne', 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  --font-active: 'Baskervville', Baskerville, Georgia, serif;
+  --font-serif: 'Baskervville', Baskerville, Georgia, serif;
+  --font-active: var(--font-serif);
 }
 
 * { box-sizing: border-box; }
@@ -268,7 +279,7 @@ body {
   content: '';
   position: absolute;
   left: -17.5px;
-  top: 6.5px;
+  top: 8.5px; /* on the Baskervville line's lowercase, as in the Play frame */
   width: 7.686px;
   height: 7.8px;
   background: url('assets/v3/nav-dot.svg') no-repeat center / 100% 100%;
@@ -808,6 +819,189 @@ html.deck-open { overflow: hidden; }
   .deck-lock p { font-size: 18px; }
   .deck-lock-row { width: 100%; max-width: 320px; }
   .deck-password { flex: 1; width: auto; min-width: 0; font-size: 16px; } /* 16px stops iOS zooming on focus */
+}
+
+/* ---------------- Play page ---------------- */
+/* Figma "v3.0" Play frame (node 56706:5917, 1512×6231). No headline: the
+   content column (284px in, 1064px wide) starts level with the nav. */
+
+.page--play {
+  grid-template-columns: 284px 1064px 1fr;
+  grid-template-areas: "nav play .";
+}
+
+.page--play .side-nav { margin-top: 391px; }
+
+.play {
+  grid-area: play;
+  display: flex;
+  flex-direction: column;
+  gap: 300px;
+  margin: 391px 0 223.5px;
+}
+
+.play-section {
+  display: flex;
+  flex-direction: column;
+  gap: 86px;
+}
+
+/* Writing is Baskervville at 18px on a 23px line (its natural height),
+   justified, with a blank line between paragraphs */
+.play-heading,
+.play-text,
+.play-caption {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 23px;
+  color: var(--text-primary);
+}
+
+.play-heading { font-style: italic; }
+
+.play-text { text-align: justify; }
+
+.play-text p { margin: 0 0 23px; }
+.play-text p:last-child { margin-bottom: 0; }
+.play-text em { font-style: italic; }
+
+/* Essay titles: bold, underlined links to the essays (new tab). Like
+   everything active, they italicise on hover or focus. */
+.essay-title {
+  display: block;
+  font-weight: 700;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: from-font;
+  text-underline-position: from-font;
+  text-decoration-skip-ink: none;
+}
+
+.essay-title:hover,
+.essay-title:focus-visible { font-style: italic; }
+
+.essay-title:focus-visible {
+  outline: 1px solid var(--text-primary);
+  outline-offset: 4px;
+}
+
+.essay-title + p { margin-top: 0; }
+
+/* my creations: each piece alternates with the essays, left and right */
+.play-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.play-row--end { justify-content: flex-end; }
+
+.play-art,
+.play-photos img {
+  display: block;
+  height: auto;
+  max-width: none;
+}
+
+.art-carriage     { width: 639px; }
+.art-headscarves  { width: 662.13px; }
+.art-bust         { width: 347.92px; }
+.art-fur-hat      { width: 337.86px; }
+
+.text-friction { width: 419px; }
+.text-withhold { width: 516px; }
+
+/* what inspires me */
+.text-intro   { width: 448px; }
+.text-closing { width: 489px; font-style: italic; }
+
+.play-figure {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+
+.play-photos {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.photos-wine img           { width: 304px; }
+.photos-wine img:last-child { width: 302px; }
+.photos-balcony img        { width: 211.79px; }
+.photos-nature .portrait   { width: 250.15px; }
+.photos-nature .landscape  { width: 353.73px; }
+.photos-etude img          { width: 100%; }
+
+/* Everything fades up slowly as it scrolls into view. The page's script
+   adds .reveal-on (not for reduced motion), and .is-in as each piece
+   arrives; photos in a row follow each other in. */
+.reveal-on .reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 1.4s cubic-bezier(0.25, 0.1, 0.25, 1),
+              transform 1.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.reveal-on .reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+.reveal-on .play-photos > .reveal:nth-child(2) { transition-delay: 0.15s; }
+.reveal-on .play-photos > .reveal:nth-child(3) { transition-delay: 0.3s; }
+.reveal-on .play-photos > .reveal:nth-child(4) { transition-delay: 0.45s; }
+
+@media (max-width: 900px) {
+  .page--play { display: block; }
+
+  .page--play .side-nav { margin: 48px 0 0; }
+
+  .play {
+    gap: 120px;
+    margin: 40px 0 80px;
+  }
+
+  .play-section { gap: 48px; }
+
+  .play-row,
+  .play-row--end {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 48px;
+  }
+
+  .play-art,
+  .text-friction,
+  .text-withhold,
+  .text-intro,
+  .text-closing { width: 100%; }
+
+  /* Photo groups become a two-column grid; the coral spans the row */
+  .play-photos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    align-items: start;
+  }
+
+  .play-photos img,
+  .photos-wine img:last-child,
+  .photos-nature .portrait,
+  .photos-nature .landscape { width: 100%; }
+
+  .photos-nature .landscape { grid-column: 1 / -1; grid-row: 2; }
+  .photos-etude { display: block; }
+
+  .play-caption { font-size: 16px; line-height: 21px; }
+
+  /* A phone's line is too short to justify without big gaps between
+     words, so the writing is left-aligned there */
+  .play-text { text-align: left; }
 }
 
 /* ---------------- Mobile ---------------- */

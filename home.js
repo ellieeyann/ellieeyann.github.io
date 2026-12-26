@@ -241,33 +241,4 @@
       inFocus.forEach(play);
     });
   }
-
-  // ---------------- 4. Cursor ----------------
-
-  // The cursor dot (made in index.html) gets the plane's line boil. The
-  // dot's SVG is swapped in for its background image so the boil can
-  // reach its stroke, and the boil is scaled to look the same on screen:
-  // the plane is ~0.42px per unit and boils at strength 4, so its edges
-  // shift ~0.85px; the dot at 16px is ~2.08px per unit, so it needs about
-  // a fifth of the strength, with the noise stretched to match.
-  var cursorDot = document.querySelector('.cursor-dot');
-  if (!calm && cursorDot && window.IconMotion) {
-    var PLANE_PX_PER_UNIT = 0.4235, DOT_PX_PER_UNIT = 16 / 7.68582;
-    var ratio = PLANE_PX_PER_UNIT / DOT_PX_PER_UNIT;
-    var holder = document.createElement('img');
-    holder.className = 'cursor-dot-art';
-    holder.setAttribute('src', 'assets/v3/nav-dot.svg');
-    holder.setAttribute('alt', '');
-    cursorDot.appendChild(holder);
-    inlineSvg(holder).then(function (svg) {
-      if (!svg) { holder.remove(); return; }
-      // The boil goes on a group inside the drawing, which every browser filters
-      var group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-      group.setAttribute('data-part', 'boil');
-      while (svg.firstChild) group.appendChild(svg.firstChild);
-      svg.appendChild(group);
-      cursorDot.classList.add('is-drawn');
-      window.IconMotion.boil(svg, { fps: 10, strength: 4 * ratio, frequency: 0.028 / ratio });
-    });
-  }
 })();

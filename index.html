@@ -78,11 +78,11 @@
     </header>
 
     <!-- ================= Side nav ================= -->
-    <!-- Play and About have no pages yet, so they're plain labels for now.
-         Resume opens the PDF in a new tab. -->
+    <!-- About has no page yet, so it's a plain label for now. Resume opens
+         the PDF in a new tab. -->
     <nav class="side-nav" aria-label="Main">
       <a class="side-nav-item is-current" href="#work" aria-current="page">Work</a>
-      <span class="side-nav-item">Play</span>
+      <a class="side-nav-item" href="play.html">Play</a>
       <a class="side-nav-item" href="assets/ellie-yan-resume.pdf" target="_blank" rel="noopener">Resume</a>
       <span class="side-nav-item">About</span>
     </nav>
@@ -222,51 +222,9 @@
     </footer>
   </div>
 
+  <script src="icon-motion.js"></script>
+  <script src="site.js"></script>
   <script>
-    // On desktop the page is laid out at the design's native 1512px width
-    // and zoomed as one unit so every window size shows the same
-    // proportions (zoom, unlike transform, keeps scroll height in sync).
-    // Below the mobile breakpoint the layout reflows instead, so the zoom
-    // is dropped — scaling 1512px down to a phone would be unreadable.
-    (function () {
-      var MOBILE = 900;
-      function fit() {
-        var w = document.documentElement.clientWidth;
-        document.body.style.zoom = w <= MOBILE ? '' : w / 1512;
-      }
-      window.addEventListener('resize', fit);
-      fit();
-    })();
-
-    // Custom cursor: the nav's sketched dot, scaled up, riding the pointer
-    // 1:1 (styles in styles.css). Appended to <html>, not <body>, so the
-    // body zoom doesn't scale the dot or skew its tracking.
-    (function () {
-      if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-
-      var dot = document.createElement('div');
-      dot.className = 'cursor-dot';
-      dot.setAttribute('aria-hidden', 'true');
-      document.documentElement.appendChild(dot);
-      document.documentElement.classList.add('custom-cursor');
-
-      var CLICKABLE = 'a, button, [role="button"], input, select, textarea, label, [data-deck]';
-
-      window.addEventListener('pointermove', function (e) {
-        dot.style.transform = 'translate(' + e.clientX + 'px,' + e.clientY + 'px)';
-        dot.classList.add('on');
-        var hit = e.target && e.target.closest ? e.target.closest(CLICKABLE) : null;
-        dot.classList.toggle('link', !!hit);
-      }, { passive: true });
-
-      window.addEventListener('pointerdown', function () { dot.classList.add('down'); });
-      window.addEventListener('pointerup',   function () { dot.classList.remove('down'); });
-
-      // Hide the dot when the pointer leaves the window
-      document.documentElement.addEventListener('mouseleave', function () { dot.classList.remove('on'); });
-      document.documentElement.addEventListener('mouseenter', function () { dot.classList.add('on'); });
-    })();
-
     // Work nav: scroll back up to the cards (scrollIntoView stays correct
     // under the body zoom, unlike a native anchor jump)
     document.querySelectorAll('.side-nav a[href^="#"]').forEach(function (link) {
@@ -700,7 +658,6 @@
       }
     })();
   </script>
-  <script src="icon-motion.js"></script>
   <script src="home.js"></script>
 
 </body>
