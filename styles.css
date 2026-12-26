@@ -58,8 +58,12 @@
 
 /* The dot is appended to <html>, outside the zoomed <body>, so pointer
    coordinates map to it without zoom compensation. Its centre is the
-   pointer's hot spot. A faint white edge keeps it findable over the
-   darker video frames; on the white page it doesn't show. */
+   pointer's hot spot.
+   It's drawn white and blended by difference, so it inverts whatever is
+   under it: black on the white page, white over dark video or the girl's
+   hair, the opposite colour over colour, and text under it shows through
+   inverted. Until home.js swaps in the SVG, the shape comes from the dot
+   used as a mask over a white fill. */
 .cursor-dot {
   position: fixed;
   left: 0;
@@ -67,8 +71,10 @@
   width: 16px;
   height: 16px;
   margin: -8px 0 0 -8px;
-  background: url('assets/v3/nav-dot.svg') no-repeat center / contain;
-  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.9));
+  background: #fff;
+  -webkit-mask: url('assets/v3/nav-dot.svg') no-repeat center / contain;
+  mask: url('assets/v3/nav-dot.svg') no-repeat center / contain;
+  mix-blend-mode: difference;
   pointer-events: none;
   z-index: 9999;
   opacity: 0;
@@ -86,6 +92,23 @@
 }
 
 .cursor-dot.down { opacity: 0.6; }
+
+/* home.js swaps in the dot's SVG (so it can boil like the plane); once
+   it's there, the background copy steps aside */
+.cursor-dot-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.cursor-dot.is-drawn {
+  background: none;
+  -webkit-mask: none;
+  mask: none;
+}
+
+.cursor-dot-art path { stroke: #fff; }
 
 body {
   margin: 0;
