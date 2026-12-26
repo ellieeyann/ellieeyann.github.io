@@ -47,54 +47,45 @@
 * { box-sizing: border-box; }
 
 /* ---------------- Custom cursor ---------------- */
-/* Glass lens riding the pointer 1:1 (ported from the deployed site).
-   Only on precise hover devices; the script tags <html> with
-   .custom-cursor once the dot exists, so without JS the native
-   cursor is untouched. */
+/* The sketched dot from the nav (the one beside "Work"), scaled up,
+   riding the pointer 1:1. Only on precise hover devices; the script
+   tags <html> with .custom-cursor once the dot exists, so without JS
+   the native cursor is untouched. */
 
 @media (hover: hover) and (pointer: fine) {
   .custom-cursor, .custom-cursor * { cursor: none; }
 }
 
-/* The dot is appended to <html>, outside the zoomed <body>, so
-   pointer coordinates map to it without zoom compensation */
+/* The dot is appended to <html>, outside the zoomed <body>, so pointer
+   coordinates map to it without zoom compensation. Its centre is the
+   pointer's hot spot. A faint white edge keeps it findable over the
+   darker video frames; on the white page it doesn't show. */
 .cursor-dot {
   position: fixed;
   left: 0;
   top: 0;
-  width: 36px;
-  height: 36px;
-  margin: -18px 0 0 -18px;
-  border-radius: 50%;
-  /* Clear glass lens: transparent centre, one rim-light that fades
-     smoothly into the border (a single ring, no nested circles), a
-     light refracting blur underneath and a soft lift */
-  background: radial-gradient(circle,
-      rgba(255, 255, 255, 0) 70%,
-      rgba(255, 255, 255, 0.30) 100%);
-  backdrop-filter: blur(1.5px) saturate(1.6) brightness(1.03);
-  -webkit-backdrop-filter: blur(1.5px) saturate(1.6) brightness(1.03);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.10);
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  background: url('assets/v3/nav-dot.svg') no-repeat center / contain;
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.9));
   pointer-events: none;
   z-index: 9999;
   opacity: 0;
   transition: width 0.2s ease, height 0.2s ease, margin 0.2s ease,
-              background-color 0.2s ease, border-color 0.2s ease,
-              box-shadow 0.2s ease, opacity 0.15s ease;
+              opacity 0.15s ease;
 }
 
-/* Translucency lives in the glass fill, so the element itself is solid */
 .cursor-dot.on { opacity: 1; }
 
-/* Over anything interactive the lens keeps its glass look and simply
-   swells, signalling "you can act here" */
+/* Over anything clickable it swells, signalling "you can act here" */
 .cursor-dot.link {
-  width: 48px;
-  height: 48px;
-  margin: -24px 0 0 -24px;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
 }
 
-.cursor-dot.down { opacity: 0.7; }
+.cursor-dot.down { opacity: 0.6; }
 
 body {
   margin: 0;

@@ -238,9 +238,9 @@
       fit();
     })();
 
-    // Glass-lens cursor riding the pointer 1:1 (ported from the
-    // deployed site). Appended to <html>, not <body>, so the body
-    // zoom doesn't scale the dot or skew its tracking.
+    // Custom cursor: the nav's sketched dot, scaled up, riding the pointer
+    // 1:1 (styles in styles.css). Appended to <html>, not <body>, so the
+    // body zoom doesn't scale the dot or skew its tracking.
     (function () {
       if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
 
