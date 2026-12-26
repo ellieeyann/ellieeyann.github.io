@@ -257,13 +257,13 @@ body {
 /* Starts level with the first card; once scrolling brings it to the
    middle of the window it stays there, centred, while the cards scroll
    past, and leaves with the last row. (A sticky offset in % is a share
-   of the window's height; 59.5px is half the nav's own height, 119px as
-   in Figma: Work's 23px line, then three 20px lines, 12px apart.) */
+   of the window's height; 43.5px is half the nav's own height, 87px: the
+   current page's 23px line, then two 20px lines, 12px apart.) */
 .side-nav {
   grid-area: nav;
   align-self: start;
   position: sticky;
-  top: calc(50% - 59.5px);
+  top: calc(50% - 43.5px);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -837,18 +837,21 @@ html.deck-open { overflow: hidden; }
 
 .page--play {
   grid-template-columns: 284px 1064px 1fr;
-  grid-template-areas: "nav play .";
+  grid-template-areas:
+    "nav play   ."
+    ".   footer .";
 }
 
 .page--play .side-nav { margin-top: 391px; }
 
-/* Starts 80px above the nav (Figma has them level at 391px) */
+/* Starts 80px above the nav (Figma has them level at 391px). The footer
+   below brings its own spacing, as on the home page. */
 .play {
   grid-area: play;
   display: flex;
   flex-direction: column;
   gap: 300px;
-  margin: 311px 0 223.5px;
+  margin-top: 311px;
 }
 
 .play-section {
@@ -974,7 +977,7 @@ html.deck-open { overflow: hidden; }
 
   .play {
     gap: 120px;
-    margin: 40px 0 80px;
+    margin-top: 40px;
   }
 
   .play-section { gap: 48px; }
