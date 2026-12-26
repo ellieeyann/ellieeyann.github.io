@@ -8,7 +8,8 @@
      IconMotion.flyIn(planeSvg, {delay:1.2})      // plane swoops in along a curve, banks and settles
      IconMotion.popHop(avatarSvg)                 // alternate avatar entrance: squash-stretch pop + hop
    Every entrance takes {delay (s), speed (default 1.5), onVisible (default true: waits until on screen)}.
-   With prefers-reduced-motion the icons sit at rest and the boil stays off. */
+   With prefers-reduced-motion the icons sit at rest and the boil stays off.
+   (ellieeyann.com: flyIn also takes path / ease / settle; see flyIn.) */
 (function (root) {
   const NS = 'http://www.w3.org/2000/svg', PI = Math.PI;
   const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -155,14 +156,17 @@
 
   // Fly in: follows the curve nose-first (banking with the path), grows from 55% to full size,
   // levels out over the last stretch, then settles with a small damped wobble.
+  // Options (defaults are the original mix): path (flight path, as offsets from the resting
+  // spot), ease (how progress along it is paced), settle (landing wobble, in degrees).
   function flyIn(svg, opts = {}) {
-    const pl = part(svg, 'plane'), L = lut(PL.path);
+    const pl = part(svg, 'plane'), L = lut(opts.path || PL.path);
+    const ease = opts.ease || E.sine, settle = opts.settle ?? 6;
     play(svg, t => {
       if (t < 0) { op(pl, 0); return; }
-      const p = E.sine(sg(t, 0, .95)), m = at(L, p);
+      const p = ease(sg(t, 0, .95)), m = at(L, p);
       let r = nAng(m.a - PL.heading);
       r = lerp(r, 0, E.io(sg(p, .72, 1)));
-      tf(pl, { x: m.x, y: m.y, r: r + wob(t - .95, 2.4, 5) * 6, s: .55 + .45 * E.out(p), px: PL.pivot[0], py: PL.pivot[1] });
+      tf(pl, { x: m.x, y: m.y, r: r + wob(t - .95, 2.4, 5) * settle, s: .55 + .45 * E.out(p), px: PL.pivot[0], py: PL.pivot[1] });
       op(pl, sg(t, 0, .06));
     }, { duration: 3, ...opts, rest: () => { op(pl, 1); tf(pl, {}); } });
   }

@@ -123,7 +123,18 @@
     }
     if (plane) {
       motion.boil(plane, { fps: 10, strength: 4 });
-      motion.flyIn(plane, { delay: Math.max(0, moments.plane / 1000 - elapsed), onVisible: false });
+      // Streamlined: one gentle curve whose last stretch runs along the
+      // plane's own nose angle (-24.2°), so it glides straight into place
+      // without swinging round to level out; quicker, easing to a stop,
+      // with only a whisper of a wobble as it lands.
+      motion.flyIn(plane, {
+        delay: Math.max(0, moments.plane / 1000 - elapsed),
+        onVisible: false,
+        speed: 2,
+        path: 'M-320 190C-230 175-90 40 0 0',
+        ease: motion.ease.out,
+        settle: 1.5
+      });
     }
   }
 
