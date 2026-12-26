@@ -158,8 +158,10 @@ body {
 
 .doodle-plane { width: 1.27792em; }
 
+/* Nudged 1px left of the Figma spot (at 40px) so it sits centred
+   between "shipping" and "0→1" */
 .doodle-plane .doodle-art {
-  left: 0.01813em;
+  left: -0.00687em;
   top: 0.2603em;
   width: 1.24933em;
   height: 1.1011em;
