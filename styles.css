@@ -832,12 +832,13 @@ html.deck-open { overflow: hidden; }
 
 .page--play .side-nav { margin-top: 391px; }
 
+/* Starts 80px above the nav (Figma has them level at 391px) */
 .play {
   grid-area: play;
   display: flex;
   flex-direction: column;
   gap: 300px;
-  margin: 391px 0 223.5px;
+  margin: 311px 0 223.5px;
 }
 
 .play-section {
