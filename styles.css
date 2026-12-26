@@ -233,19 +233,20 @@ body {
   100% { opacity: 1; translate: 0 0; transform: none; }
 }
 
-/* Both drawings jitter like a hand-drawn line that won't sit still:
-   a few poses held for an eighth of a second each. The plane runs off
-   a different beat so they don't twitch in step. */
+/* Both drawings jitter gently, like a hand-drawn line that never quite
+   sits still: a few barely-different poses, each held for about a third
+   of a second. The plane runs off a different beat so they don't move
+   in step. */
 @media (prefers-reduced-motion: no-preference) {
-  .doodle-img { animation: doodle-jitter 0.5s steps(1, end) infinite; }
-  .doodle-plane .doodle-img { animation-delay: -0.19s; }
+  .doodle-img { animation: doodle-jitter 1.3s steps(1, end) infinite; }
+  .doodle-plane .doodle-img { animation-delay: -0.55s; }
 }
 
 @keyframes doodle-jitter {
   0%   { transform: translate(0, 0) rotate(0deg); }
-  25%  { transform: translate(0.02em, -0.016em) rotate(-1.4deg); }
-  50%  { transform: translate(-0.016em, 0.02em) rotate(1deg); }
-  75%  { transform: translate(0.012em, 0.01em) rotate(-0.6deg); }
+  25%  { transform: translate(0.01em, -0.006em) rotate(-0.6deg); }
+  50%  { transform: translate(-0.006em, 0.008em) rotate(0.4deg); }
+  75%  { transform: translate(0.004em, 0.004em) rotate(-0.25deg); }
 }
 
 /* ---------------- Side nav ---------------- */
