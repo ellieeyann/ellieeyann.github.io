@@ -4,8 +4,9 @@
 //      when the typing reaches her and blinks every few seconds; the
 //      paper plane glides in from the left. Both jitter (styles.css).
 //   2. As the plane lands, the cards fade up.
-//   3. The card videos load in the background and all start together,
-//      each fading in over its still.
+//   3. Each card's video loads and starts only once it's in focus (about
+//      80% on screen), fading in over its still, and pauses when it's
+//      scrolled away.
 //   4. In the footer, Muji plays with her yarn: she bats it away, chases
 //      it, swats it back, and runs home after it.
 //
@@ -169,34 +170,43 @@
 
   // ---------------- 3. Card videos ----------------
 
-  // All five buffer from the start and begin together once every one can
-  // play (or after 5s, so one slow file can't hold the rest back), and no
-  // earlier than the cards' cue. They're left running off screen so they
-  // stay in step.
+  // A video isn't loaded until someone's looking at it: once about 80% of
+  // it is on screen (or, if it's taller than the window, it fills 80% of
+  // the window), it loads and starts, fading in over its still. It pauses
+  // once it's mostly scrolled away and carries on when it's back in focus;
+  // the gap between the two marks stops it flickering on and off at the
+  // edge. Nothing starts before the cards' cue.
+  var IN_FOCUS = 0.8;
+  var OUT_OF_FOCUS = 0.25;
   var saveData = navigator.connection && navigator.connection.saveData;
   var videos = Array.prototype.slice.call(document.querySelectorAll('.card-video'));
-  if (!calm && !saveData && videos.length) {
-    var allReady = new Promise(function (resolve) {
-      var waiting = videos.length;
-      videos.forEach(function (video) {
-        video.addEventListener('canplay', function () {
-          if (--waiting === 0) resolve();
-        }, { once: true });
-      });
-      setTimeout(resolve, 5000);
-    });
+  if (!calm && !saveData && videos.length && 'IntersectionObserver' in window) {
+    var playVideo = function (video) {
+      if (!video.getAttribute('src')) {
+        video.preload = 'auto';
+        video.src = video.dataset.src;
+      }
+      var playing = video.play();
+      if (playing && playing.catch) playing.catch(function () {}); // autoplay refused: the still stays
+    };
+
     videos.forEach(function (video) {
-      video.addEventListener('playing', function () { video.classList.add('is-playing'); });
       video.muted = true;
-      video.preload = 'auto';
-      video.src = video.dataset.src;
+      video.addEventListener('playing', function () { video.classList.add('is-playing'); });
     });
-    Promise.all([allReady, cardsCue]).then(function () {
-      videos.forEach(function (video) {
-        try { video.currentTime = 0; } catch (e) {}
-        var playing = video.play();
-        if (playing && playing.catch) playing.catch(function () {}); // autoplay refused: the still stays
-      });
+
+    cardsCue.then(function () {
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          var video = entry.target.querySelector('.card-video');
+          var view = entry.rootBounds ? entry.rootBounds.height : window.innerHeight;
+          var shown = entry.intersectionRect.height / Math.min(entry.boundingClientRect.height, view);
+          if (shown >= IN_FOCUS) playVideo(video);
+          else if (shown < OUT_OF_FOCUS && !video.paused) video.pause();
+        });
+      }, { threshold: [0, 0.1, 0.25, 0.4, 0.6, 0.7, 0.8, 0.9, 1] });
+      // Watch the card's frame, not the video, which can overhang it
+      videos.forEach(function (video) { observer.observe(video.parentElement); });
     });
   }
 
