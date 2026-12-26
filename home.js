@@ -1,8 +1,9 @@
 // Homepage motion (v3).
 //
-//   1. The headline types itself in, letter by letter. The girl pops in
-//      when the typing reaches her and blinks every few seconds; the
-//      paper plane glides in from the left. Both jitter (styles.css).
+//   1. The headline types itself in, letter by letter. When the typing
+//      reaches each doodle, icon-motion.js brings it in: the girl peeks
+//      up, tilts, smiles and then blinks forever; the plane flies in
+//      along a curve. Both keep a gentle line boil.
 //   2. As the plane lands, the cards fade up.
 //   3. Each card's video loads and starts only once it's in focus (about
 //      80% on screen), fading in over its still, and pauses when it's
@@ -55,7 +56,7 @@
   var CHAR = 34;        // ms between letters
   var SPACE = 24;       // extra beat at a space
   var NEW_LINE = 160;   // the pause at the line break
-  var GIRL_BEAT = 240;  // typing waits this long after the girl pops in
+  var GIRL_BEAT = 360;  // typing waits this long while the girl peeks up
   var PLANE_BEAT = 420; // …and this long after the plane sets off
   var LEAD_IN = 250;
 
@@ -105,30 +106,92 @@
     return moments;
   }
 
-  // Marks the girl's eyes (two short strokes in the Figma export) and
-  // blinks them every few seconds, now and then twice in a row
-  function startBlinking(svg) {
-    if (!svg) return;
-    ['Vector 942', 'Vector 943'].forEach(function (id) {
-      var eye = svg.querySelector('[id="' + id + '"]');
-      if (eye) eye.classList.add('eye');
-    });
-    var doodle = svg.closest('.doodle');
-    function blink(then) {
-      doodle.classList.add('is-blinking');
-      setTimeout(function () {
-        doodle.classList.remove('is-blinking');
-        then();
-      }, 130);
+  // ---- The doodles, rigged for icon-motion.js ----
+  // icon-motion.js was tuned on ellie-icons.html, which draws the doodles
+  // 2.04× the size of the Figma exports used here (its eye spacing is 39
+  // units to our 19.15). So its sizes are scaled down by K, and the points
+  // it moves things about are measured on our drawings.
+  var K = 2.0366;
+  var BOIL = { fps: 10, strength: 4 / K, frequency: 0.028 * K };
+
+  var GIRL = {
+    viewBox: '0.54 0.78 54.399 67.337',  // Figma's frame around the tilted drawing
+    pose: 'rotate(2.04 27.74 34.45)',     // the tilt she has in the design
+    clipBottom: 70.5,                     // she peeks up from behind this line
+    parts: { 'Vector 942': 'eye-l', 'Vector 943': 'eye-r', 'Vector 944': 'smile' },
+    rig: {
+      pivotX: 23.48, chinY: 52.81, footY: 65.58, // head tilts about her chin
+      eyeL: [13.9, 29.95], eyeR: [33.05, 27.4], smile: [24.1, 30.55],
+      rise: 175 / K
     }
-    (function next() {
-      setTimeout(function () {
-        blink(function () {
-          if (Math.random() < 0.25) setTimeout(function () { blink(next); }, 170);
-          else next();
-        });
-      }, 2200 + Math.random() * 3300);
-    })();
+  };
+
+  var PLANE = {
+    viewBox: '-1.87 -3.9485 61.55 48.517',
+    pose: 'rotate(-12.59 28.905 20.31)',
+    rig: {
+      pivot: [28.905, 20.31],
+      // icon-motion.js's flight path, at our scale
+      path: 'M-340 230C-230 225-110 175-45 85C-22 45-6 12 0 0'.replace(/-?\d*\.?\d+/g, function (n) {
+        return +(n / K).toFixed(2);
+      })
+    }
+  };
+
+  function svgEl(name, attrs) {
+    var node = document.createElementNS('http://www.w3.org/2000/svg', name);
+    Object.keys(attrs).forEach(function (k) { node.setAttribute(k, attrs[k]); });
+    return node;
+  }
+
+  // Builds the layers icon-motion.js expects:
+  //   boil (still; carries the filter) > [avatar-wrap (clip)] > avatar|plane (moves) > the tilted drawing
+  // and labels the parts it animates on its own (eyes, smile).
+  function rig(svg, spec, moving) {
+    if (!svg) return null;
+    svg.setAttribute('viewBox', spec.viewBox);
+    var pose = svgEl('g', { transform: spec.pose });
+    while (svg.firstChild) pose.appendChild(svg.firstChild);
+    Object.keys(spec.parts || {}).forEach(function (id) {
+      var path = pose.querySelector('[id="' + id + '"]');
+      if (!path) return;
+      var g = svgEl('g', { 'data-part': spec.parts[id] });
+      path.parentNode.insertBefore(g, path);
+      g.appendChild(path);
+    });
+    var mover = svgEl('g', { 'data-part': moving });
+    mover.appendChild(pose);
+    var host = svgEl('g', { 'data-part': 'boil' });
+    if (spec.clipBottom) {
+      var defs = svgEl('defs', {});
+      var clip = svgEl('clipPath', { id: moving + '-peek', clipPathUnits: 'userSpaceOnUse' });
+      clip.appendChild(svgEl('rect', { x: -200, y: -300, width: 460, height: 300 + spec.clipBottom }));
+      defs.appendChild(clip);
+      svg.appendChild(defs);
+      var wrap = svgEl('g', { 'data-part': moving + '-wrap', 'clip-path': 'url(#' + moving + '-peek)' });
+      wrap.appendChild(mover);
+      host.appendChild(wrap);
+    } else {
+      host.appendChild(mover);
+    }
+    svg.appendChild(host);
+    return svg;
+  }
+
+  // Starts the boil and each entrance at the moment the typing reaches it
+  // (measured from when the typing began, in case the drawings were late)
+  function animateDoodles(girl, plane, moments, typingStart) {
+    var motion = window.IconMotion;
+    if (!motion) return;
+    var elapsed = (performance.now() - typingStart) / 1000;
+    if (girl) {
+      motion.boil(girl, BOIL);
+      motion.peekaboo(girl, { delay: Math.max(0, moments.girl / 1000 - elapsed), rig: GIRL.rig, onVisible: false });
+    }
+    if (plane) {
+      motion.boil(plane, BOIL);
+      motion.flyIn(plane, { delay: Math.max(0, moments.plane / 1000 - elapsed), rig: PLANE.rig, onVisible: false });
+    }
   }
 
   // Resolves when the cards should come in
@@ -138,13 +201,20 @@
     cardsCue = Promise.resolve();
   } else {
     var moments = scheduleTyping();
-    var girlReady = inlineSvg(hero.querySelector('.doodle-ellie .doodle-img')).then(startBlinking);
+    var doodlesReady = window.IconMotion
+      ? Promise.all([
+          inlineSvg(hero.querySelector('.doodle-ellie img')).then(function (svg) { return rig(svg, GIRL, 'avatar'); }),
+          inlineSvg(hero.querySelector('.doodle-plane img')).then(function (svg) { return rig(svg, PLANE, 'plane'); })
+        ])
+      : Promise.resolve([null, null]);
     var fontsReady = document.fonts ? document.fonts.ready : null;
-    // Start once the font and the girl are in, or after 1.5s regardless
-    cardsCue = Promise.race([Promise.all([fontsReady, girlReady]), wait(1500)])
+    // Start once the font and the doodles are in, or after 1.5s regardless
+    cardsCue = Promise.race([Promise.all([fontsReady, doodlesReady]), wait(1500)])
       .then(function () {
+        var typingStart = performance.now();
         hero.classList.add('is-typing');
         root.classList.remove('hero-pending');
+        doodlesReady.then(function (svgs) { animateDoodles(svgs[0], svgs[1], moments, typingStart); });
         return wait(moments.plane);
       });
   }

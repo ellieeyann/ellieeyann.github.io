@@ -129,8 +129,7 @@ body {
 
 /* Each doodle is a zero-height inline box hung from the top of its line,
    as wide as the gap the design leaves for it (less the spaces either
-   side, which stay real so the sentence copies cleanly). Inside it, the
-   drawing's box (.doodle-art) sits and turns as in Figma. Everything is
+   side, which stay real so the sentence copies cleanly). Everything is
    in em so the doodles scale with the type on phones. */
 .doodle {
   position: relative;
@@ -139,50 +138,63 @@ body {
   vertical-align: top;
 }
 
+/* The drawing's frame: Figma's bounding box around the tilted drawing */
 .doodle-art {
   position: absolute;
   display: block;
 }
 
-/* The drawing itself: an <img> until home.js swaps in the inline SVG */
-.doodle-img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  overflow: visible;
-}
-
 .doodle-ellie { width: 1.49104em; }
 
 .doodle-ellie .doodle-art {
-  left: 0.22083em;
-  top: -0.02792em;
+  left: 0.23208em;
+  top: -0.01167em;
+  width: 1.13331em;
+  height: 1.40285em;
+}
+
+.doodle-plane { width: 1.27792em; }
+
+.doodle-plane .doodle-art {
+  left: 0.05833em;
+  top: 0.34354em;
+  width: 1.28229em;
+  height: 1.01077em;
+}
+
+/* home.js swaps each <img> for its SVG, rigged for icon-motion.js with
+   the tilt built in, so it simply fills the frame (and can move outside
+   it). Until then, or with reduced motion, the <img> is the drawing,
+   placed and tilted as in Figma. */
+.doodle-art > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.doodle-art > img {
+  position: absolute;
+  display: block;
+  max-width: none;
+}
+
+.doodle-ellie .doodle-art > img {
+  left: -0.01125em;
+  top: -0.01625em;
   width: 1.13815em;
   height: 1.41779em;
   transform-origin: 0.5779em 0.7177em;
   rotate: 2.04deg;
 }
 
-.doodle-plane { width: 1.27792em; }
-
-.doodle-plane .doodle-art {
-  left: 0.09729em;
-  top: 0.42583em;
+.doodle-plane .doodle-art > img {
+  left: 0.03896em;
+  top: 0.08226em;
   width: 1.20433em;
   height: 0.84617em;
   rotate: -12.59deg;
 }
-
-/* Blink: the eyes are two short strokes; squashed flat they read as
-   closed (home.js adds .is-blinking every few seconds) */
-.doodle-ellie .eye {
-  transform-box: fill-box;
-  transform-origin: center;
-  transition: transform 70ms ease;
-}
-
-.doodle-ellie.is-blinking .eye { transform: scaleY(0.15); }
 
 /* Screen-reader copy of the headline */
 .visually-hidden {
@@ -197,8 +209,8 @@ body {
 /* ---- Headline motion (home.js) ----
    Hidden before first paint (.hero-pending, set in the <head>), then
    .is-typing runs each letter's fade on its own delay (--d), so the line
-   types itself out. The girl pops in when the typing reaches her; the
-   plane glides in from the left and banks into place. */
+   types itself out. The doodles' entrances, blink and line boil come
+   from icon-motion.js, timed to the typing. */
 .hero-pending .hero-type { visibility: hidden; }
 
 .is-typing .ch {
@@ -208,45 +220,6 @@ body {
 @keyframes type-in {
   from { opacity: 0; filter: blur(3px); }
   to   { opacity: 1; filter: none; }
-}
-
-.is-typing .doodle-ellie .doodle-art {
-  animation: girl-in 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) var(--d) both;
-}
-
-@keyframes girl-in {
-  from { opacity: 0; scale: 0.8; }
-  to   { opacity: 1; scale: 1; }
-}
-
-.is-typing .doodle-plane .doodle-art {
-  animation: plane-in 1.15s cubic-bezier(0.22, 0.75, 0.3, 1) var(--d) both;
-}
-
-/* It skims in from the left in the open space under "shipping", then
-   swoops up into place, nose first, and settles */
-@keyframes plane-in {
-  0%   { opacity: 0; translate: -7.5em 1.2em; transform: rotate(-4deg); }
-  14%  { opacity: 1; }
-  55%  { translate: -2.5em 1em; transform: rotate(-2deg); }
-  82%  { translate: -0.15em 0.1em; transform: rotate(-16deg); }
-  100% { opacity: 1; translate: 0 0; transform: none; }
-}
-
-/* Both drawings jitter gently, like a hand-drawn line that never quite
-   sits still: a few barely-different poses, each held for about a third
-   of a second. The plane runs off a different beat so they don't move
-   in step. */
-@media (prefers-reduced-motion: no-preference) {
-  .doodle-img { animation: doodle-jitter 1.3s steps(1, end) infinite; }
-  .doodle-plane .doodle-img { animation-delay: -0.55s; }
-}
-
-@keyframes doodle-jitter {
-  0%   { transform: translate(0, 0) rotate(0deg); }
-  25%  { transform: translate(0.01em, -0.006em) rotate(-0.6deg); }
-  50%  { transform: translate(-0.006em, 0.008em) rotate(0.4deg); }
-  75%  { transform: translate(0.004em, 0.004em) rotate(-0.25deg); }
 }
 
 /* ---------------- Side nav ---------------- */
