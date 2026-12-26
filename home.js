@@ -53,12 +53,15 @@
 
   // ---------------- 1. Headline ----------------
 
-  var CHAR = 34;        // ms between letters
-  var SPACE = 24;       // extra beat at a space
-  var NEW_LINE = 160;   // the pause at the line break
-  var GIRL_BEAT = 360;  // typing waits this long while the girl peeks up
-  var PLANE_BEAT = 420; // …and this long after the plane sets off
-  var LEAD_IN = 250;
+  // Quick and overlapping: each letter starts 14ms after the last but takes
+  // 0.5s to fade (styles.css), so the line sweeps in as one soft wave
+  // rather than letter by letter. The whole headline lands in ~1.4s.
+  var CHAR = 14;        // ms between letters
+  var SPACE = 10;       // extra beat at a space
+  var NEW_LINE = 60;    // the pause at the line break
+  var GIRL_BEAT = 120;  // typing waits this long as the girl starts to peek
+  var PLANE_BEAT = 160; // …and this long as the plane sets off
+  var LEAD_IN = 120;
 
   var typeEl = document.querySelector('.hero-type');
   var hero = typeEl && typeEl.closest('.hero');
@@ -161,7 +164,7 @@
     cardsCue.then(function () {
       var observer = new IntersectionObserver(function (entries) {
         entries.filter(function (e) { return e.isIntersecting; }).forEach(function (entry, i) {
-          entry.target.style.transitionDelay = (i * 90) + 'ms';
+          entry.target.style.transitionDelay = (i * 50) + 'ms';
           entry.target.classList.add('in-view');
           observer.unobserve(entry.target);
         });
@@ -174,41 +177,59 @@
 
   // A video isn't loaded until someone's looking at it: once about 80% of
   // it is on screen (or, if it's taller than the window, it fills 80% of
-  // the window), it loads and starts, fading in over its still. It pauses
-  // once it's mostly scrolled away and carries on when it's back in focus;
-  // the gap between the two marks stops it flickering on and off at the
-  // edge. Nothing starts before the cards' cue.
+  // the window), it loads, and plays once the cards have come in, fading
+  // in over its still. The first row is in view on arrival, so it starts
+  // loading straight away and is ready by the time the cards appear. A
+  // video pauses once it's mostly scrolled away and carries on when it's
+  // back; the gap between the two marks stops it flickering at the edge.
+  // Everything plays a little slower than recorded, for a calmer pace.
   var IN_FOCUS = 0.8;
   var OUT_OF_FOCUS = 0.25;
+  var VIDEO_SPEED = 0.85;
   var saveData = navigator.connection && navigator.connection.saveData;
   var videos = Array.prototype.slice.call(document.querySelectorAll('.card-video'));
   if (!calm && !saveData && videos.length && 'IntersectionObserver' in window) {
-    var playVideo = function (video) {
-      if (!video.getAttribute('src')) {
-        video.preload = 'auto';
-        video.src = video.dataset.src;
-      }
+    var cueReached = false;
+    var inFocus = new Set();
+
+    var play = function (video) {
       var playing = video.play();
       if (playing && playing.catch) playing.catch(function () {}); // autoplay refused: the still stays
     };
 
     videos.forEach(function (video) {
       video.muted = true;
+      video.defaultPlaybackRate = VIDEO_SPEED;
+      // Some browsers reset the rate when a source loads
+      video.addEventListener('loadedmetadata', function () { video.playbackRate = VIDEO_SPEED; });
       video.addEventListener('playing', function () { video.classList.add('is-playing'); });
     });
 
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        var video = entry.target.querySelector('.card-video');
+        var view = entry.rootBounds ? entry.rootBounds.height : window.innerHeight;
+        var shown = entry.intersectionRect.height / Math.min(entry.boundingClientRect.height, view);
+        if (shown >= IN_FOCUS) {
+          if (!video.getAttribute('src')) {
+            video.preload = 'auto';
+            video.src = video.dataset.src;
+          }
+          inFocus.add(video);
+          if (cueReached) play(video);
+        } else if (shown < OUT_OF_FOCUS) {
+          inFocus.delete(video);
+          if (!video.paused) video.pause();
+        }
+      });
+    }, { threshold: [0, 0.1, 0.25, 0.4, 0.6, 0.7, 0.8, 0.9, 1] });
+    // Watch each card's frame, not the video, which can overhang it
+    videos.forEach(function (video) { observer.observe(video.parentElement); });
+
+    // When the cards come in, start whatever's already in focus
     cardsCue.then(function () {
-      var observer = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          var video = entry.target.querySelector('.card-video');
-          var view = entry.rootBounds ? entry.rootBounds.height : window.innerHeight;
-          var shown = entry.intersectionRect.height / Math.min(entry.boundingClientRect.height, view);
-          if (shown >= IN_FOCUS) playVideo(video);
-          else if (shown < OUT_OF_FOCUS && !video.paused) video.pause();
-        });
-      }, { threshold: [0, 0.1, 0.25, 0.4, 0.6, 0.7, 0.8, 0.9, 1] });
-      // Watch the card's frame, not the video, which can overhang it
-      videos.forEach(function (video) { observer.observe(video.parentElement); });
+      cueReached = true;
+      inFocus.forEach(play);
     });
   }
 
