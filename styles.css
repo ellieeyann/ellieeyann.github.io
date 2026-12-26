@@ -251,12 +251,15 @@ body {
 
 /* ---------------- Side nav ---------------- */
 
-/* Rides along as the cards scroll past */
+/* Starts level with the first card; once scrolling brings it to the
+   middle of the window it stays there, centred, while the cards scroll
+   past, and leaves with the last row. (A sticky offset in % is a share
+   of the window's height; 42px is half the nav's own height.) */
 .side-nav {
   grid-area: nav;
   align-self: start;
   position: sticky;
-  top: 56px;
+  top: calc(50% - 42px);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
