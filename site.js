@@ -49,10 +49,11 @@
   root.addEventListener('mouseleave', function () { dot.classList.remove('on'); });
   root.addEventListener('mouseenter', function () { dot.classList.add('on'); });
 
-  // ---- White over dark pictures ----
-  // The page is white, so the dot is black; over a picture (an image, a
-  // playing video, a deck slide) it checks how bright the patch under it
-  // is and turns white when it's dark. The patch is the dot's own size,
+  // ---- Over pictures: black, or white where it's dark ----
+  // On the page the dot inverts what's under it (styles.css), which shows
+  // text through it like a highlight. Over a picture (an image, a playing
+  // video, a deck slide) inverting would flash colours, so it's solid:
+  // it checks how bright the patch under it is and turns white if dark. The patch is the dot's own size,
   // shrunk to 4×4 pixels and averaged. Two thresholds (dark below 40%,
   // light above 50%) stop it flickering at the edge of a dark area, and
   // over a playing video it keeps checking as the frame changes.
@@ -110,10 +111,25 @@
   function check() {
     checkQueued = false;
     var pic = pictureAt(document.elementFromPoint(pointerX, pointerY));
-    var level = pic ? brightnessUnder(pic) : 1;
-    if (level !== null) {
-      if (level < DARK) dot.classList.add('on-dark');
-      else if (level > LIGHT) dot.classList.remove('on-dark');
+    var dark = dot.classList.contains('on-dark');
+    if (pic) {
+      var level = brightnessUnder(pic);
+      if (level !== null && level < DARK) dark = true;
+      else if (level !== null && level > LIGHT) dark = false;
+    } else {
+      dark = false;
+    }
+    // Moving between the page (highlight blend) and a picture (solid
+    // colour) switches straight over, so neither flashes the other's
+    // colour; within a picture, black and white ease into each other
+    if (!!pic !== dot.classList.contains('on-picture')) {
+      dot.style.transition = 'none';
+      dot.classList.toggle('on-picture', !!pic);
+      dot.classList.toggle('on-dark', dark);
+      void dot.offsetWidth;
+      dot.style.transition = '';
+    } else {
+      dot.classList.toggle('on-dark', dark);
     }
     var overVideo = pic && pic.tagName === 'VIDEO';
     if (overVideo && !videoTimer) videoTimer = setInterval(check, 200);
@@ -132,12 +148,12 @@
   // The dot gets the plane's line boil. Its SVG is swapped in for the
   // background copy so the boil can reach its stroke, and the boil is
   // scaled to look the same on screen: the plane is ~0.42px per unit and
-  // boils at strength 4, so its edges shift ~0.85px; the dot at 36px is
-  // ~4.7px per unit, so it needs about a tenth of the strength, with the
+  // boils at strength 4, so its edges shift ~0.85px; the dot at 24px is
+  // ~3.1px per unit, so it needs about a seventh of the strength, with the
   // noise stretched to match.
   if (calm || !window.IconMotion || !window.fetch) return;
   var NS = 'http://www.w3.org/2000/svg';
-  var ratio = 0.4235 / (36 / 7.68582);
+  var ratio = 0.4235 / (24 / 7.68582);
 
   fetch('assets/v3/nav-dot.svg')
     .then(function (response) {

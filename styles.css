@@ -69,21 +69,26 @@
 
 /* The dot is appended to <html>, outside the zoomed <body>, so pointer
    coordinates map to it without zoom compensation. Its centre is the
-   pointer's hot spot. It's black, and turns white over dark pictures
-   (site.js checks the brightness under it and sets .on-dark), easing
-   between the two. Until site.js swaps in the SVG, the shape comes from
-   the dot used as a mask over the current colour. */
+   pointer's hot spot.
+   Over the page and its text it's white, blended by difference: black on
+   the white page, and any black text under it shows through white, like
+   a highlight on what you're reading. Over pictures (images, video,
+   slides), where inverting would flash colours, it's plain black, or
+   plain white over dark parts (site.js sets .on-picture and .on-dark).
+   Until site.js swaps in the SVG, the shape comes from the dot used as a
+   mask over the current colour. */
 .cursor-dot {
   position: fixed;
   left: 0;
   top: 0;
-  width: 36px;
-  height: 36px;
-  margin: -18px 0 0 -18px;
-  color: #000;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  color: #fff;
   background: currentColor;
   -webkit-mask: url('assets/v3/nav-dot.svg') no-repeat center / contain;
   mask: url('assets/v3/nav-dot.svg') no-repeat center / contain;
+  mix-blend-mode: difference;
   pointer-events: none;
   z-index: 9999;
   opacity: 0;
@@ -93,13 +98,18 @@
 
 .cursor-dot.on { opacity: 1; }
 
-.cursor-dot.on-dark { color: #fff; }
+.cursor-dot.on-picture {
+  mix-blend-mode: normal;
+  color: #000;
+}
+
+.cursor-dot.on-picture.on-dark { color: #fff; }
 
 /* Over anything clickable it swells, signalling "you can act here" */
 .cursor-dot.link {
-  width: 48px;
-  height: 48px;
-  margin: -24px 0 0 -24px;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
 }
 
 .cursor-dot.down { opacity: 0.6; }
