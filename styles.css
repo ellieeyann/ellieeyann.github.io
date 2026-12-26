@@ -69,42 +69,42 @@
 
 /* The dot is appended to <html>, outside the zoomed <body>, so pointer
    coordinates map to it without zoom compensation. Its centre is the
-   pointer's hot spot.
-   It's drawn white and blended by difference, so it inverts whatever is
-   under it: black on the white page, white over dark video or the girl's
-   hair, the opposite colour over colour, and text under it shows through
-   inverted. Until home.js swaps in the SVG, the shape comes from the dot
-   used as a mask over a white fill. */
+   pointer's hot spot. It's black, and turns white over dark pictures
+   (site.js checks the brightness under it and sets .on-dark), easing
+   between the two. Until site.js swaps in the SVG, the shape comes from
+   the dot used as a mask over the current colour. */
 .cursor-dot {
   position: fixed;
   left: 0;
   top: 0;
-  width: 16px;
-  height: 16px;
-  margin: -8px 0 0 -8px;
-  background: #fff;
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+  color: #000;
+  background: currentColor;
   -webkit-mask: url('assets/v3/nav-dot.svg') no-repeat center / contain;
   mask: url('assets/v3/nav-dot.svg') no-repeat center / contain;
-  mix-blend-mode: difference;
   pointer-events: none;
   z-index: 9999;
   opacity: 0;
   transition: width 0.2s ease, height 0.2s ease, margin 0.2s ease,
-              opacity 0.15s ease;
+              opacity 0.15s ease, color 0.25s ease;
 }
 
 .cursor-dot.on { opacity: 1; }
 
+.cursor-dot.on-dark { color: #fff; }
+
 /* Over anything clickable it swells, signalling "you can act here" */
 .cursor-dot.link {
-  width: 26px;
-  height: 26px;
-  margin: -13px 0 0 -13px;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
 }
 
 .cursor-dot.down { opacity: 0.6; }
 
-/* home.js swaps in the dot's SVG (so it can boil like the plane); once
+/* site.js swaps in the dot's SVG (so it can boil like the plane); once
    it's there, the background copy steps aside */
 .cursor-dot-art {
   display: block;
@@ -119,7 +119,7 @@
   mask: none;
 }
 
-.cursor-dot-art path { stroke: #fff; }
+.cursor-dot-art path { stroke: currentColor; }
 
 body {
   margin: 0;
