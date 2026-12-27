@@ -360,6 +360,13 @@ body {
 
 .card-video.is-playing { opacity: 1; }
 
+/* Fading out before it loops (home.js, data-loop="fade"); the fade back in
+   uses the normal 0.3s above */
+.card-video.is-playing.is-looping {
+  opacity: 0;
+  transition: opacity 0.7s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
 /* The Task Management still isn't a plain centred crop in Figma: it's
    nudged right and down inside its box. Placed the same way (video too),
    in percentages of the box so it holds on phones. */

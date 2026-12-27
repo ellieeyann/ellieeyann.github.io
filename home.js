@@ -201,6 +201,35 @@
     var cueReached = false;
     var inFocus = new Set();
 
+    // A video marked data-loop="fade" doesn't jump straight back to the
+    // start: over its last moments it fades out (into the still beneath,
+    // which is its first frame), then restarts and fades back in. It keeps
+    // the loop attribute as a fallback without JS; the script takes over.
+    var FADE_OUT_MS = 700;
+    var fadeLoop = function (video) {
+      video.loop = false;
+      var fading = false;
+      video.addEventListener('timeupdate', function () {
+        if (fading || !video.duration) return;
+        // timeupdate only fires every ~250ms, so start a beat early to fit the whole fade in
+        var msLeft = (video.duration - video.currentTime) / (video.playbackRate || 1) * 1000;
+        if (msLeft <= FADE_OUT_MS + 250) {
+          fading = true;
+          video.classList.add('is-looping');
+        }
+      });
+      video.addEventListener('ended', function () {
+        video.currentTime = 0;
+        play(video);
+      });
+      video.addEventListener('seeked', function () {
+        if (fading && video.currentTime < 0.5) {
+          fading = false;
+          video.classList.remove('is-looping');
+        }
+      });
+    };
+
     var play = function (video) {
       var playing = video.play();
       if (playing && playing.catch) playing.catch(function () {}); // autoplay refused: the still stays
@@ -212,6 +241,7 @@
       // Some browsers reset the rate when a source loads
       video.addEventListener('loadedmetadata', function () { video.playbackRate = VIDEO_SPEED; });
       video.addEventListener('playing', function () { video.classList.add('is-playing'); });
+      if (video.dataset.loop === 'fade') fadeLoop(video);
     });
 
     var observer = new IntersectionObserver(function (entries) {
