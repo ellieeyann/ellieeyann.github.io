@@ -166,9 +166,12 @@
   // ---------------- 2. Cards ----------------
 
   // Each card fades up the first time it's on screen; ones already on
-  // screen when the cue comes arrive a beat apart, left to right
+  // screen when the cue comes arrive a beat apart, left to right. The
+  // cards were hidden from the first paint by the <head> script;
+  // cardsLive tells its fallback timer this script has taken over.
   var cards = document.querySelectorAll('.card');
   if (!calm && cards.length && 'IntersectionObserver' in window) {
+    window.cardsLive = true;
     root.classList.add('reveal-ready');
     cardsCue.then(function () {
       var observer = new IntersectionObserver(function (entries) {
@@ -202,37 +205,50 @@
     var inFocus = new Set();
 
     // A video marked data-loop="fade" doesn't jump straight back to the
-    // start: over its last moments it fades out (into the still beneath,
-    // which is its first frame), then restarts and fades back in. It keeps
-    // the loop attribute as a fallback without JS; the script takes over.
-    var FADE_OUT_MS = 1200;
+    // start: over its last moments the picture fades to white, rests there
+    // while the video rewinds out of sight, then fades back in as it starts
+    // again. The white is a layer over the picture (styles.css), which
+    // takes its timings from here. The video keeps its loop attribute as a
+    // fallback without JS; the script takes over.
+    var LOOP_FADE_OUT = 1200; // ms fading to white
+    var LOOP_REST = 300;      // ms held on white
+    var LOOP_FADE_IN = 700;   // ms fading back in
+    var resting = new Set();  // videos waiting on white, which restart themselves
+
     var fadeLoop = function (video) {
+      var frame = video.parentElement;
       video.loop = false;
-      // The CSS fade reads its length from here, so the two always agree
-      video.style.setProperty('--loop-fade', FADE_OUT_MS + 'ms');
-      var fading = false;
+      frame.classList.add('loop-fade');
+      frame.style.setProperty('--loop-out', LOOP_FADE_OUT + 'ms');
+      frame.style.setProperty('--loop-in', LOOP_FADE_IN + 'ms');
+      var fadeStart = 0; // when the fade to white began (0: not fading)
+      var toWhite = function () {
+        fadeStart = performance.now();
+        frame.classList.add('is-white');
+      };
       video.addEventListener('timeupdate', function () {
-        if (fading || !video.duration) return;
+        if (fadeStart || !video.duration) return;
         // timeupdate only fires every ~250ms, so start a beat early to fit the whole fade in
         var msLeft = (video.duration - video.currentTime) / (video.playbackRate || 1) * 1000;
-        if (msLeft <= FADE_OUT_MS + 250) {
-          fading = true;
-          video.classList.add('is-looping');
-        }
+        if (msLeft <= LOOP_FADE_OUT + 250) toWhite();
       });
       video.addEventListener('ended', function () {
+        if (!fadeStart) toWhite();
+        resting.add(video);
         video.currentTime = 0;
-        play(video);
-      });
-      video.addEventListener('seeked', function () {
-        if (fading && video.currentTime < 0.5) {
-          fading = false;
-          video.classList.remove('is-looping');
-        }
+        // Rest once the white has fully come in
+        var faded = Math.max(0, fadeStart + LOOP_FADE_OUT - performance.now());
+        setTimeout(function () {
+          fadeStart = 0;
+          resting.delete(video);
+          frame.classList.remove('is-white');
+          if (inFocus.has(video)) play(video); // else it starts when it's back in view
+        }, faded + LOOP_REST);
       });
     };
 
     var play = function (video) {
+      if (resting.has(video)) return;
       var playing = video.play();
       if (playing && playing.catch) playing.catch(function () {}); // autoplay refused: the still stays
     };

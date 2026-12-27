@@ -54,12 +54,22 @@
 <link rel="preload" href="fonts/twk_lausanne/TWKLausanne-250.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
 <script>
-  // Holds the headline back until home.js types it in (not for reduced
-  // motion). If the script never runs, it shows anyway after 3s.
-  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    document.documentElement.classList.add('hero-pending');
-    setTimeout(function () { document.documentElement.classList.remove('hero-pending'); }, 3000);
-  }
+  // Holds the headline and the cards back from the very first paint until
+  // home.js brings them in (not for reduced motion), so nothing shows and
+  // then vanishes while the scripts load. If home.js never runs, the
+  // headline shows anyway after 3s and the cards after 4s.
+  (function () {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var root = document.documentElement;
+    root.classList.add('hero-pending');
+    setTimeout(function () { root.classList.remove('hero-pending'); }, 3000);
+    if ('IntersectionObserver' in window) {
+      root.classList.add('reveal-ready');
+      setTimeout(function () {
+        if (!window.cardsLive) root.classList.remove('reveal-ready');
+      }, 4000);
+    }
+  })();
 </script>
 </head>
 <body>
@@ -151,7 +161,7 @@
       <div class="work-row">
         <article class="card card--twins">
           <div class="card-media">
-            <img src="assets/v3/card-nyc-digital-twins.webp" width="1920" height="1080" loading="lazy"
+            <img src="assets/v3/card-nyc-digital-twins.webp" width="1280" height="720" loading="lazy"
                  alt="3D model of a row of New York City storefronts">
             <video class="card-video" data-src="assets/v3/video/nyc-digital-twins.mp4" width="1280" height="720"
                    muted loop playsinline preload="none" aria-hidden="true"></video>

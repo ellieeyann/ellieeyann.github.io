@@ -360,13 +360,24 @@ body {
 
 .card-video.is-playing { opacity: 1; }
 
-/* Fading out before it loops (home.js, data-loop="fade", which sets
-   --loop-fade); the fade back in uses the normal 0.3s above, and the hover
-   zoom keeps its own timing */
-.card-video.is-playing.is-looping {
+/* Looping through white (home.js, data-loop="fade"): as the video ends a
+   white layer fades in over the picture, holds while it rewinds, then fades
+   away as it plays again. Timings come from home.js (--loop-out, --loop-in).
+   The layer isn't one of the frame's children, so the hover zoom leaves it
+   full size. */
+.card-media.loop-fade::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--bg-page);
   opacity: 0;
-  transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1),
-              opacity var(--loop-fade, 1.2s) cubic-bezier(0.25, 0.1, 0.25, 1);
+  pointer-events: none;
+  transition: opacity var(--loop-in, 0.7s) cubic-bezier(0.42, 0, 0.58, 1);
+}
+
+.card-media.loop-fade.is-white::after {
+  opacity: 1;
+  transition-duration: var(--loop-out, 1.2s);
 }
 
 /* The Task Management still isn't a plain centred crop in Figma: it's

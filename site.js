@@ -67,6 +67,10 @@
   // it's playing (until then its still shows through), else the element
   function pictureAt(el) {
     if (!el) return null;
+    // A card picture under its loop's white layer (home.js) counts as page
+    var frame = el.parentElement;
+    if (frame && frame.classList.contains('loop-fade') &&
+        +getComputedStyle(frame, '::after').opacity > 0.5) return null;
     if (el.tagName === 'VIDEO') {
       if (el.classList.contains('is-playing') && el.readyState >= 2) return el;
       return el.parentElement ? el.parentElement.querySelector('img') : null;
@@ -110,7 +114,8 @@
 
   function check() {
     checkQueued = false;
-    var pic = pictureAt(document.elementFromPoint(pointerX, pointerY));
+    var under = document.elementFromPoint(pointerX, pointerY);
+    var pic = pictureAt(under);
     var dark = dot.classList.contains('on-dark');
     if (pic) {
       var level = brightnessUnder(pic);
@@ -131,7 +136,8 @@
     } else {
       dot.classList.toggle('on-dark', dark);
     }
-    var overVideo = pic && pic.tagName === 'VIDEO';
+    // Over a video, keep checking as it plays, fades and loops
+    var overVideo = !!under && under.tagName === 'VIDEO';
     if (overVideo && !videoTimer) videoTimer = setInterval(check, 200);
     if (!overVideo && videoTimer) { clearInterval(videoTimer); videoTimer = null; }
   }
