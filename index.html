@@ -51,16 +51,44 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/twk_lausanne/TWKLausanne-150.otf" as="font" type="font/otf" crossorigin>
 <link rel="preload" href="fonts/twk_lausanne/TWKLausanne-250.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
 <script>
-  // Holds the headline and the cards back from the very first paint until
-  // home.js brings them in (not for reduced motion), so nothing shows and
-  // then vanishes while the scripts load. If home.js never runs, the
-  // headline shows anyway after 3s and the cards after 4s.
   (function () {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     var root = document.documentElement;
+    var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // The intro plays once a visit. Coming back to this page later in the
+    // same tab (from Play, the résumé…), everything's simply there: no
+    // typing, no fade-ins. A reload plays it again.
+    var seen = false;
+    try {
+      var nav = performance.getEntriesByType('navigation')[0];
+      seen = sessionStorage.getItem('seen-home') === '1' && !(nav && nav.type === 'reload');
+      sessionStorage.setItem('seen-home', '1');
+    } catch (e) {}
+    if (seen) root.classList.add('intro-seen');
+
+    // Start fetching the doodles now rather than once the scripts have
+    // loaded, so the intro isn't left waiting on them (home.js)
+    if (!calm && window.fetch) {
+      window.svgText = {};
+      ['assets/v3/doodle-ellie.svg', 'assets/v3/doodle-plane.svg'].forEach(function (src) {
+        var text = fetch(src).then(function (response) {
+          if (!response.ok) throw new Error(response.status);
+          return response.text();
+        });
+        text.catch(function () {}); // home.js handles a failure
+        window.svgText[src] = text;
+      });
+    }
+
+    // Holds the headline and the cards back from the very first paint until
+    // home.js brings them in, so nothing shows and then vanishes while the
+    // scripts load. If home.js never runs, the headline shows anyway after
+    // 3s and the cards after 4s.
+    if (calm || seen) return;
     root.classList.add('hero-pending');
     setTimeout(function () { root.classList.remove('hero-pending'); }, 3000);
     if ('IntersectionObserver' in window) {

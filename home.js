@@ -10,7 +10,9 @@
 //      scrolled away.
 //
 // All of it is skipped for prefers-reduced-motion (and the videos for
-// Save-Data); the page is complete without this script.
+// Save-Data); the page is complete without this script. Coming back to the
+// page later in the same visit, 1 and 2 are skipped too: the headline and
+// cards are simply there (index.html's <head> script decides).
 
 (function () {
   'use strict';
@@ -27,11 +29,13 @@
   // drawing then just stays as it is).
   function inlineSvg(img) {
     if (!img) return Promise.resolve(null);
-    return fetch(img.getAttribute('src'))
-      .then(function (response) {
+    var src = img.getAttribute('src');
+    // Usually already on its way: the <head> script starts the fetch early
+    var early = window.svgText && window.svgText[src];
+    return (early || fetch(src).then(function (response) {
         if (!response.ok) throw new Error(response.status);
         return response.text();
-      })
+      }))
       .then(function (text) {
         var parsed = new DOMParser().parseFromString(text, 'image/svg+xml').documentElement;
         if (parsed.nodeName.toLowerCase() !== 'svg') throw new Error('not an svg');
@@ -138,10 +142,32 @@
     }
   }
 
+  // Back on this page later in the same visit, the doodles are simply
+  // there, alive: the lines boil and the girl blinks, with no entrances
+  function settleDoodles() {
+    var motion = window.IconMotion;
+    if (!motion) return;
+    inlineSvg(hero.querySelector('.doodle-ellie img')).then(function (girl) {
+      if (!girl) return;
+      motion.boil(girl, { fps: 10, strength: 4 });
+      // Her peek-a-boo, started long enough ago that it's over, leaves her blinking
+      motion.peekaboo(girl, { delay: -10, onVisible: false });
+    });
+    inlineSvg(hero.querySelector('.doodle-plane img')).then(function (plane) {
+      if (plane) motion.boil(plane, { fps: 10, strength: 4 });
+    });
+  }
+
+  // Set by the <head> script when the intro has already played this visit
+  var returning = root.classList.contains('intro-seen');
+
   // Resolves when the cards should come in
   var cardsCue;
   if (calm || !typeEl) {
     root.classList.remove('hero-pending');
+    cardsCue = Promise.resolve();
+  } else if (returning) {
+    settleDoodles();
     cardsCue = Promise.resolve();
   } else {
     var moments = scheduleTyping();
@@ -151,7 +177,10 @@
           inlineSvg(hero.querySelector('.doodle-plane img'))
         ])
       : Promise.resolve([null, null]);
-    var fontsReady = document.fonts ? document.fonts.ready : null;
+    // Only the headline's own font, not every font on the page
+    var fontsReady = document.fonts
+      ? document.fonts.load('150 40px "TWK Lausanne"').catch(function () {})
+      : null;
     // Start once the font and the doodles are in, or after 1.5s regardless
     cardsCue = Promise.race([Promise.all([fontsReady, doodlesReady]), wait(1500)])
       .then(function () {
@@ -170,7 +199,7 @@
   // cards were hidden from the first paint by the <head> script;
   // cardsLive tells its fallback timer this script has taken over.
   var cards = document.querySelectorAll('.card');
-  if (!calm && cards.length && 'IntersectionObserver' in window) {
+  if (!calm && !returning && cards.length && 'IntersectionObserver' in window) {
     window.cardsLive = true;
     root.classList.add('reveal-ready');
     cardsCue.then(function () {
