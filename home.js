@@ -205,9 +205,11 @@
     // start: over its last moments it fades out (into the still beneath,
     // which is its first frame), then restarts and fades back in. It keeps
     // the loop attribute as a fallback without JS; the script takes over.
-    var FADE_OUT_MS = 700;
+    var FADE_OUT_MS = 1200;
     var fadeLoop = function (video) {
       video.loop = false;
+      // The CSS fade reads its length from here, so the two always agree
+      video.style.setProperty('--loop-fade', FADE_OUT_MS + 'ms');
       var fading = false;
       video.addEventListener('timeupdate', function () {
         if (fading || !video.duration) return;
