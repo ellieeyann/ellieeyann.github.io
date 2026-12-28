@@ -31,15 +31,20 @@
   dot.className = 'cursor-dot';
   dot.setAttribute('aria-hidden', 'true');
   root.appendChild(dot);
-  root.classList.add('custom-cursor');
+  root.classList.add('custom-cursor'); // usually already set by the <head> script
+  window.cursorLive = true;           // …which then knows not to undo it
 
   var CLICKABLE = 'a, button, [role="button"], input, select, textarea, label, [data-deck]';
 
-  window.addEventListener('pointermove', function (e) {
-    dot.style.transform = 'translate(' + e.clientX + 'px,' + e.clientY + 'px)';
+  function moveTo(x, y, target) {
+    dot.style.transform = 'translate(' + x + 'px,' + y + 'px)';
     dot.classList.add('on');
-    var hit = e.target && e.target.closest ? e.target.closest(CLICKABLE) : null;
+    var hit = target && target.closest ? target.closest(CLICKABLE) : null;
     dot.classList.toggle('link', !!hit);
+  }
+
+  window.addEventListener('pointermove', function (e) {
+    moveTo(e.clientX, e.clientY, e.target);
   }, { passive: true });
 
   window.addEventListener('pointerdown', function () { dot.classList.add('down'); });
@@ -48,6 +53,30 @@
   // Hide the dot when the pointer leaves the window
   root.addEventListener('mouseleave', function () { dot.classList.remove('on'); });
   root.addEventListener('mouseenter', function () { dot.classList.add('on'); });
+
+  // Moving between pages: a click on a link to another page here leaves
+  // the pointer where it clicked, so the next page starts its dot right
+  // there rather than waiting for the mouse to move (only if it arrives
+  // within a few seconds; arriving any other way, such as the back
+  // button, it waits for the pointer as usual).
+  document.addEventListener('click', function (e) {
+    var link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!link || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (link.target === '_blank' || link.origin !== location.origin || link.pathname === location.pathname) return;
+    try {
+      sessionStorage.setItem('cursor-at', JSON.stringify({ x: e.clientX, y: e.clientY, t: Date.now() }));
+    } catch (err) {}
+  });
+  var arrival = null;
+  try {
+    arrival = JSON.parse(sessionStorage.getItem('cursor-at') || 'null');
+    sessionStorage.removeItem('cursor-at');
+  } catch (err) {}
+  if (!arrival || !(Date.now() - arrival.t < 3000)) arrival = null;
+
+  // Leaving the page, the dot goes, so one restored by the back button
+  // doesn't sit where the pointer used to be
+  window.addEventListener('pagehide', function () { dot.classList.remove('on'); });
 
   // ---- Over pictures: black, or white where it's dark ----
   // On the page the dot inverts what's under it (styles.css), which shows
@@ -63,6 +92,14 @@
   var probeCtx = probe.getContext('2d', { willReadFrequently: true });
   var pointerX = 0, pointerY = 0, checkQueued = false, videoTimer = null;
 
+  // A card's video, if this element is its still or the video itself
+  // (the pointer lands on the still, since the video lets it through)
+  function cardVideoOf(el) {
+    if (el.tagName === 'VIDEO') return el;
+    var frame = el.parentElement;
+    return el.tagName === 'IMG' && frame ? frame.querySelector('video') : null;
+  }
+
   // The picture actually showing at this element: a card's video only once
   // it's playing (until then its still shows through), else the element
   function pictureAt(el) {
@@ -71,9 +108,10 @@
     var frame = el.parentElement;
     if (frame && frame.classList.contains('loop-fade') &&
         +getComputedStyle(frame, '::after').opacity > 0.5) return null;
-    if (el.tagName === 'VIDEO') {
-      if (el.classList.contains('is-playing') && el.readyState >= 2) return el;
-      return el.parentElement ? el.parentElement.querySelector('img') : null;
+    var video = cardVideoOf(el);
+    if (video) {
+      if (video.classList.contains('is-playing') && video.readyState >= 2) return video;
+      return frame ? frame.querySelector('img') : null;
     }
     return el.tagName === 'IMG' ? el : null;
   }
@@ -136,8 +174,8 @@
     } else {
       dot.classList.toggle('on-dark', dark);
     }
-    // Over a video, keep checking as it plays, fades and loops
-    var overVideo = !!under && under.tagName === 'VIDEO';
+    // Over a card with a video, keep checking as it plays, fades and loops
+    var overVideo = !!under && !!cardVideoOf(under);
     if (overVideo && !videoTimer) videoTimer = setInterval(check, 200);
     if (!overVideo && videoTimer) { clearInterval(videoTimer); videoTimer = null; }
   }
@@ -150,6 +188,14 @@
       requestAnimationFrame(check);
     }
   }, { passive: true });
+
+  // Arriving from a link here: the dot starts where the pointer clicked
+  if (arrival) {
+    pointerX = arrival.x;
+    pointerY = arrival.y;
+    moveTo(pointerX, pointerY, document.elementFromPoint(pointerX, pointerY));
+    check();
+  }
 
   // The dot gets the plane's line boil. Its SVG is swapped in for the
   // background copy so the boil can reach its stroke, and the boil is

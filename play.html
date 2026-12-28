@@ -29,6 +29,16 @@
   (function () {
     var root = document.documentElement;
 
+    // Hide the native cursor from the first paint; site.js draws the dot
+    // (styles.css, "Custom cursor"). If site.js never runs, the native
+    // cursor comes back after 3s.
+    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      root.classList.add('custom-cursor');
+      setTimeout(function () {
+        if (!window.cursorLive) root.classList.remove('custom-cursor');
+      }, 3000);
+    }
+
     // The pieces fade in as they scroll into view on the first visit to
     // this page. Coming back to it later in the same tab, the page just
     // cascades in quickly from the top instead (styles.css, .intro-seen).

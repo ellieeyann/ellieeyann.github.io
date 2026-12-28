@@ -59,12 +59,15 @@
 
 /* ---------------- Custom cursor ---------------- */
 /* The sketched dot from the nav (the one beside "Work"), scaled up,
-   riding the pointer 1:1. Only on precise hover devices; the script
-   tags <html> with .custom-cursor once the dot exists, so without JS
-   the native cursor is untouched. */
+   riding the pointer 1:1. Only on precise hover devices. Each page's
+   <head> script tags <html> with .custom-cursor before the first paint
+   (Safari only redraws the cursor when the mouse moves, so hiding it any
+   later leaves the arrow showing until then); without JS the native
+   cursor is untouched. !important so no other cursor rule (a card that
+   opens a deck, a disabled button) can bring the native one back. */
 
 @media (hover: hover) and (pointer: fine) {
-  .custom-cursor, .custom-cursor * { cursor: none; }
+  .custom-cursor, .custom-cursor * { cursor: none !important; }
 }
 
 /* The dot is appended to <html>, outside the zoomed <body>, so pointer
@@ -356,6 +359,11 @@ body {
   position: absolute;
   inset: 0;
   opacity: 0;
+  /* Hovers and clicks go to the still beneath. A video can carry its own
+     cursor inside it (Safari builds hidden controls into every video),
+     which the page can't reach; the cursor dot still reads the playing
+     frame (site.js). */
+  pointer-events: none;
 }
 
 .card-video.is-playing { opacity: 1; }

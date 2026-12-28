@@ -59,6 +59,16 @@
     var root = document.documentElement;
     var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    // Hide the native cursor from the first paint; site.js draws the dot
+    // (styles.css, "Custom cursor"). If site.js never runs, the native
+    // cursor comes back after 3s.
+    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      root.classList.add('custom-cursor');
+      setTimeout(function () {
+        if (!window.cursorLive) root.classList.remove('custom-cursor');
+      }, 3000);
+    }
+
     // The intro plays once a visit. Coming back to this page later in the
     // same tab (from Play, the résumé…), there's no typing: the page just
     // cascades in quickly from the top (styles.css, .intro-seen). A reload
