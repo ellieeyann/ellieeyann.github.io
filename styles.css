@@ -891,14 +891,15 @@ html.deck-open { overflow: hidden; }
 
 .page--play .side-nav { margin-top: 391px; }
 
-/* Starts 80px above the nav (Figma has them level at 391px). The footer
-   below brings its own spacing, as on the home page. */
+/* Starts where the home headline does: "my creations" lines up with the
+   top of the headline's letters (173px down). Everything below keeps its
+   spacing. The footer brings its own spacing, as on the home page. */
 .play {
   grid-area: play;
   display: flex;
   flex-direction: column;
   gap: 300px;
-  margin-top: 311px;
+  margin-top: 167px;
 }
 
 .play-section {
