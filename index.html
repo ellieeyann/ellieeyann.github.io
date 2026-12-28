@@ -236,6 +236,21 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5 7.5 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
       </button>
       <h2 class="deck-title" id="deck-title"></h2>
+      <!-- Toggles the slide overview. Two glyphs share the button: a 2×2
+           grid to open it, and a single slide to come back. -->
+      <button class="deck-grid-toggle" type="button" aria-label="Show all slides" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3">
+          <g class="icon-grid">
+            <rect x="4.5" y="4.5" width="6" height="6" rx="0.6"/>
+            <rect x="13.5" y="4.5" width="6" height="6" rx="0.6"/>
+            <rect x="4.5" y="13.5" width="6" height="6" rx="0.6"/>
+            <rect x="13.5" y="13.5" width="6" height="6" rx="0.6"/>
+          </g>
+          <g class="icon-slide">
+            <rect x="3.5" y="7" width="17" height="10" rx="0.6"/>
+          </g>
+        </svg>
+      </button>
     </header>
     <form class="deck-lock" hidden>
       <p>This deck is password protected.</p>
@@ -260,6 +275,10 @@
           <div class="deck-progress-fill"></div>
         </div>
       </div>
+    </div>
+    <!-- Slide overview: every slide as a thumbnail; picking one jumps to it -->
+    <div class="deck-grid" hidden>
+      <ol class="deck-grid-list" aria-label="All slides" tabindex="-1"></ol>
     </div>
     <footer class="deck-controls" hidden>
       <button class="deck-prev" type="button" aria-label="Previous slide">
@@ -309,6 +328,8 @@
       var imgs = deck.querySelectorAll('.deck-slide'), front = 0; // two layers to crossfade between
       var controls = $('.deck-controls'), progress = $('.deck-progress'), progressFill = $('.deck-progress-fill');
       var prevBtn = $('.deck-prev'), nextBtn = $('.deck-next');
+      var gridBtn = $('.deck-grid-toggle'), grid = $('.deck-grid'), gridList = $('.deck-grid-list');
+      var gridOpen = false, thumbObserver = null;
 
       var current = null;   // { slug, manifest, key, index, slides: {i: Promise<url>} }
       var opening = null;   // slug being loaded, so repeat hashchanges don't double-open
@@ -449,6 +470,7 @@
           if (current !== state) return;
           fadeIn(stage);
           fadeIn(controls);
+          fadeIn(gridBtn); // only once unlocked: the grid needs the slides
           show(slide);
           // Focus the dialog itself rather than a control, so arrow keys
           // work straight away without a focus ring appearing on a button
@@ -474,6 +496,7 @@
             returnFocus = document.activeElement;
             titleEl.textContent = manifest.title;
             resetSlides();
+            resetGrid();
             [lock, stage, controls].forEach(function (el) {
               el.hidden = true;
               el.classList.remove('is-visible');
@@ -549,6 +572,7 @@
         var state = current;
         current = opening = null;
         clearTimeout(wakeTimer);
+        resetGrid();
         // Fade out, then take it out of the page — unless a deck was
         // reopened in the meantime
         deck.classList.remove('is-open');
@@ -603,7 +627,11 @@
       window.addEventListener('hashchange', route);
       route();
 
-      backBtn.addEventListener('click', close);
+      // Back steps out one level: from the grid to the slide, then out
+      backBtn.addEventListener('click', function () {
+        if (gridOpen) closeGrid();
+        else close();
+      });
       prevBtn.addEventListener('click', function () { go(current.index - 1); });
       nextBtn.addEventListener('click', function () { go(current.index + 1); });
 
@@ -633,9 +661,15 @@
 
       document.addEventListener('keydown', function (e) {
         if (!deck.classList.contains('is-open')) return;
-        if (e.key === 'Escape') { e.preventDefault(); return close(); }
+        if (e.key === 'Escape') { e.preventDefault(); return gridOpen ? closeGrid() : close(); }
         if (e.key === 'Tab') return trapFocus(e);
         if (!current || !current.key && current.manifest.kdf || e.target === input) return;
+        // G toggles the overview from anywhere in the deck
+        if ((e.key === 'g' || e.key === 'G') && !e.metaKey && !e.ctrlKey && !e.altKey) {
+          e.preventDefault();
+          return gridOpen ? closeGrid() : openGrid(true);
+        }
+        if (gridOpen) return gridKeys(e);
         if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
           e.preventDefault(); go(current.index + 1);
         } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
@@ -647,6 +681,191 @@
         }
       });
 
+      // ---- Slide overview ----
+      // The grid button lays the whole deck out as thumbnails; picking one
+      // jumps straight to it. Thumbnails are drawn small into canvases from
+      // the same (decrypted) slides the viewer shows, so every deck gets an
+      // overview, public or password-protected, with nothing extra to
+      // publish. They load as they near the screen, a few at a time.
+      var THUMB_W = 640, THUMB_H = 360; // 2× a ~320px tile
+      var THUMB_JOBS = 3;               // slides decoded at once
+      var REVEAL_AFTER = 300;           // ms for the slide to mostly fade before rows come in…
+      var REVEAL_MAX = 900;             // …and the longest we'll hold them for thumbnails
+
+      function wait(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+
+      // Resolves once a tile's thumbnail is drawn (or has failed), so the
+      // grid can hold its entrance until the first screenful is ready
+      function thumbReady(btn) {
+        if (!btn.ready) btn.ready = new Promise(function (resolve) { btn.markReady = resolve; });
+        return btn.ready;
+      }
+
+      function buildGrid(state) {
+        var html = '';
+        for (var i = 0; i < state.manifest.count; i++) {
+          html += '<li><button class="deck-thumb" type="button" data-index="' + i + '"' +
+            ' aria-label="Slide ' + (i + 1) + '">' +
+            '<span class="deck-thumb-frame"><canvas width="' + THUMB_W + '" height="' + THUMB_H + '"></canvas></span>' +
+            '<span class="deck-thumb-num" aria-hidden="true">' + (i + 1) + '</span></button></li>';
+        }
+        gridList.innerHTML = html;
+        state.thumbQueue = [];
+        state.thumbJobs = 0;
+        state.gridBuilt = true;
+        thumbObserver = new IntersectionObserver(function (entries, observer) {
+          entries.forEach(function (entry) {
+            if (!entry.isIntersecting) return;
+            observer.unobserve(entry.target);
+            state.thumbQueue.push(entry.target);
+          });
+          pumpThumbs(state);
+        }, { root: grid, rootMargin: '400px 0px' });
+        gridList.querySelectorAll('.deck-thumb').forEach(function (b) { thumbObserver.observe(b); });
+      }
+
+      function pumpThumbs(state) {
+        while (current === state && state.thumbJobs < THUMB_JOBS && state.thumbQueue.length) {
+          runThumb(state, state.thumbQueue.shift());
+        }
+      }
+
+      function runThumb(state, btn) {
+        state.thumbJobs++;
+        drawThumb(state, btn)
+          .catch(function () {})
+          .then(function () {
+            thumbReady(btn);
+            btn.markReady();
+            state.thumbJobs--;
+            pumpThumbs(state);
+          });
+      }
+
+      // Decodes one full slide and draws it down into its tile's canvas.
+      // Only the small canvas is kept, so a long deck stays light on memory.
+      function drawThumb(state, btn) {
+        return loadSlide(state, +btn.dataset.index).then(function (url) {
+          var img = new Image();
+          img.src = url;
+          return img.decode().then(function () {
+            if (current !== state) return;
+            var ctx = btn.querySelector('canvas').getContext('2d');
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(img, 0, 0, THUMB_W, THUMB_H);
+            btn.classList.add('is-loaded');
+          });
+        });
+      }
+
+      function markCurrent(state) {
+        var prev = gridList.querySelector('.is-current');
+        if (prev) {
+          prev.classList.remove('is-current');
+          prev.removeAttribute('aria-current');
+        }
+        var btn = gridList.children[state.index].firstChild;
+        btn.classList.add('is-current');
+        btn.setAttribute('aria-current', 'true');
+        return btn;
+      }
+
+      function openGrid(fromKeyboard) {
+        var state = current;
+        if (!state || gridOpen || gridBtn.hidden) return;
+        if (!state.gridBuilt) buildGrid(state);
+        gridOpen = true;
+        state.reading = false; // the bar stays up while browsing
+        clearTimeout(wakeTimer);
+        deck.classList.remove('is-reading');
+        gridBtn.setAttribute('aria-pressed', 'true');
+        gridBtn.setAttribute('aria-label', 'Back to slide');
+        grid.style.top = bar.offsetHeight + 'px';
+        fadeOut(stage);
+        fadeOut(controls);
+        grid.classList.remove('is-revealed');
+        fadeIn(grid);
+        // Open on the slide being read, centred, so its neighbours load first
+        var btn = markCurrent(state);
+        grid.scrollTop = btn.offsetTop - (grid.clientHeight - btn.offsetHeight) / 2;
+
+        // Number the rows from the first one on screen, so the sequence
+        // always starts at the top of what you can see
+        var tiles = gridList.querySelectorAll('.deck-thumb');
+        var cols = 1;
+        while (cols < tiles.length && tiles[cols].offsetTop === tiles[0].offsetTop) cols++;
+        var firstRow = 0;
+        while (firstRow * cols < tiles.length &&
+               tiles[firstRow * cols].offsetTop + tiles[firstRow * cols].offsetHeight <= grid.scrollTop) firstRow++;
+        var bottom = grid.scrollTop + grid.clientHeight, onScreen = [];
+        tiles.forEach(function (tile, i) {
+          var row = Math.floor(i / cols) - firstRow;
+          tile.style.setProperty('--row', Math.max(0, Math.min(row, 6)));
+          if (row >= 0 && tile.offsetTop < bottom) onScreen.push(thumbReady(tile));
+        });
+        // Let the slide get out of the way and the first screenful of
+        // thumbnails get drawn (within reason), then bring the rows in
+        Promise.all([wait(REVEAL_AFTER), Promise.race([Promise.all(onScreen), wait(REVEAL_MAX)])])
+          .then(function () {
+            if (current === state && gridOpen) grid.classList.add('is-revealed');
+          });
+        // Keyboard users land on it; a click gets no focus ring
+        (fromKeyboard ? btn : gridList).focus({ preventScroll: true });
+      }
+
+      function closeGrid(i) {
+        if (!gridOpen) return;
+        gridOpen = false;
+        gridBtn.setAttribute('aria-pressed', 'false');
+        gridBtn.setAttribute('aria-label', 'Show all slides');
+        // Tiles reset only once the grid is out of sight, ready to replay
+        fadeOut(grid, function () { grid.classList.remove('is-revealed'); });
+        fadeIn(stage);
+        fadeIn(controls);
+        if (i !== undefined && i !== current.index) show(i);
+        deck.focus();
+      }
+
+      function resetGrid() {
+        gridOpen = false;
+        if (thumbObserver) { thumbObserver.disconnect(); thumbObserver = null; }
+        gridList.textContent = '';
+        grid.classList.remove('is-revealed');
+        [grid, gridBtn].forEach(function (el) {
+          el.hidden = true;
+          el.classList.remove('is-visible');
+        });
+        gridBtn.setAttribute('aria-pressed', 'false');
+        gridBtn.setAttribute('aria-label', 'Show all slides');
+      }
+
+      // Arrows move between tiles (left/right in order, up/down by row);
+      // Enter or Space opens the focused one, since they're plain buttons
+      function gridKeys(e) {
+        var thumbs = gridList.querySelectorAll('.deck-thumb');
+        var el = document.activeElement;
+        var onThumb = el && el.classList.contains('deck-thumb');
+        var at = onThumb ? +el.dataset.index : current.index;
+        var cols = 1;
+        while (cols < thumbs.length && thumbs[cols].offsetTop === thumbs[0].offsetTop) cols++;
+        var to = { ArrowRight: at + 1, ArrowLeft: at - 1, ArrowDown: at + cols, ArrowUp: at - cols,
+                   Home: 0, End: thumbs.length - 1 }[e.key];
+        if (to === undefined) return;
+        e.preventDefault();
+        if (!onThumb && e.key.indexOf('Arrow') === 0) to = at; // first arrow picks up the current slide
+        thumbs[Math.max(0, Math.min(thumbs.length - 1, to))].focus();
+      }
+
+      gridBtn.addEventListener('click', function (e) {
+        if (gridOpen) closeGrid();
+        else openGrid(e.detail === 0); // detail is 0 when pressed with Enter/Space
+      });
+
+      gridList.addEventListener('click', function (e) {
+        var btn = e.target.closest('.deck-thumb');
+        if (btn) closeGrid(+btn.dataset.index);
+      });
+
       // ---- Read mode ----
       var WAKE_FOR = 2000;    // ms the bar stays up after the pointer settles
       var TOP_ZONE = 120;     // px from the top that always shows the bar
@@ -656,7 +875,7 @@
 
       function sleep() {
         clearTimeout(wakeTimer);
-        if (!current || !current.reading) return;
+        if (!current || !current.reading || gridOpen) return;
         if (pointerAtTop || bar.contains(document.activeElement)) {
           wakeTimer = setTimeout(sleep, WAKE_FOR);
           return;

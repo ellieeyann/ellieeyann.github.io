@@ -113,14 +113,16 @@
       if (video.classList.contains('is-playing') && video.readyState >= 2) return video;
       return frame ? frame.querySelector('img') : null;
     }
-    return el.tagName === 'IMG' ? el : null;
+    // A slide thumbnail in a deck's overview is a canvas
+    return el.tagName === 'IMG' || el.tagName === 'CANVAS' ? el : null;
   }
 
   // Average brightness (0-1) of the picture under the dot, allowing for
   // object-fit cropping; null if it can't be read
   function brightnessUnder(pic) {
     var box = pic.getBoundingClientRect();
-    var w = pic.videoWidth || pic.naturalWidth, h = pic.videoHeight || pic.naturalHeight;
+    var w = pic.videoWidth || pic.naturalWidth || pic.width;
+    var h = pic.videoHeight || pic.naturalHeight || pic.height;
     if (!w || !h || !box.width || !box.height) return null;
     var fit = getComputedStyle(pic).objectFit, sx, sy, ox = 0, oy = 0;
     if (fit === 'cover' || fit === 'contain') {
