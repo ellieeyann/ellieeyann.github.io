@@ -908,6 +908,10 @@ html.deck-open { overflow: hidden; }
   gap: 86px;
 }
 
+/* Each heading sits 40px above what it introduces, closer than the 86px
+   between pieces, so it reads as that piece's label */
+.play-section > .play-heading { margin-bottom: -46px; }
+
 /* Writing is Baskervville at 18px on a 23px line (its natural height),
    justified, with a blank line between paragraphs */
 .play-heading,
@@ -1029,6 +1033,7 @@ html.deck-open { overflow: hidden; }
   }
 
   .play-section { gap: 48px; }
+  .play-section > .play-heading { margin-bottom: 0; }
 
   .play-row,
   .play-row--end {

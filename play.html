@@ -177,8 +177,9 @@
   <script src="site.js"></script>
   <script>
     // Each piece fades up slowly the first time it scrolls into view
-    // (styles.css, "Play page"); pieces already in view on arrival fade
-    // up straight away.
+    // (styles.css, "Play page"). Anything already showing on arrival, even
+    // just peeking in at the bottom of the window, fades up straight away,
+    // top to bottom, so a glimpse of what's below says there's more.
     (function () {
       var root = document.documentElement;
       if (!root.classList.contains('reveal-on')) return;
@@ -190,7 +191,17 @@
           observer.unobserve(entry.target);
         });
       }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
-      document.querySelectorAll('.reveal').forEach(function (el) { observer.observe(el); });
+      var view = window.innerHeight, step = 0;
+      document.querySelectorAll('.reveal').forEach(function (el) {
+        var box = el.getBoundingClientRect();
+        if (box.top < view && box.bottom > 0) {
+          if (step) el.style.transitionDelay = (step * 0.2) + 's';
+          step++;
+          el.classList.add('is-in');
+        } else {
+          observer.observe(el);
+        }
+      });
     })();
   </script>
 
