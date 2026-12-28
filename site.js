@@ -152,18 +152,29 @@
     return n ? sum / n : null;
   }
 
+  // Reading pixels back is the costly part (from a playing video most of
+  // all, and in Safari especially), so within one picture it's done at
+  // most every 100ms rather than on every move; arriving on a picture
+  // reads it straight away
+  var SAMPLE_EVERY = 100, lastSample = 0, lastPic = null;
+
   function check() {
     checkQueued = false;
     var under = document.elementFromPoint(pointerX, pointerY);
     var pic = pictureAt(under);
     var dark = dot.classList.contains('on-dark');
     if (pic) {
-      var level = brightnessUnder(pic);
-      if (level !== null && level < DARK) dark = true;
-      else if (level !== null && level > LIGHT) dark = false;
+      var now = performance.now();
+      if (pic !== lastPic || now - lastSample >= SAMPLE_EVERY) {
+        lastSample = now;
+        var level = brightnessUnder(pic);
+        if (level !== null && level < DARK) dark = true;
+        else if (level !== null && level > LIGHT) dark = false;
+      }
     } else {
       dark = false;
     }
+    lastPic = pic;
     // Moving between the page (highlight blend) and a picture (solid
     // colour) switches straight over, so neither flashes the other's
     // colour; within a picture, black and white ease into each other
@@ -231,7 +242,10 @@
       svg.appendChild(group);
       dot.appendChild(svg);
       dot.classList.add('is-drawn');
-      window.IconMotion.boil(svg, { fps: 10, strength: 4 * ratio, frequency: 0.028 / ratio });
+      // The noise is worked out only just around the dot (half its size
+      // on each side covers its thick stroke and the boil), not the
+      // library's default wide area, which Safari would draw on the CPU
+      window.IconMotion.boil(svg, { fps: 10, strength: 4 * ratio, frequency: 0.028 / ratio, margin: 0.5 });
     })
     .catch(function () {}); // the background copy stays
 })();

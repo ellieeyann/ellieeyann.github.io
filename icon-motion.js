@@ -9,7 +9,8 @@
      IconMotion.popHop(avatarSvg)                 // alternate avatar entrance: squash-stretch pop + hop
    Every entrance takes {delay (s), speed (default 1.5), onVisible (default true: waits until on screen)}.
    With prefers-reduced-motion the icons sit at rest and the boil stays off.
-   (ellieeyann.com: flyIn also takes path / ease / settle; see flyIn.) */
+   (ellieeyann.com: flyIn also takes path / ease / settle; see flyIn. boil takes margin and can
+   shrink its area later with region(); entrances take onDone. Unchanged values aren't rewritten.) */
 (function (root) {
   const NS = 'http://www.w3.org/2000/svg', PI = Math.PI;
   const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -25,31 +26,51 @@
   const spring = (t, f, d) => t <= 0 ? 0 : 1 - Math.exp(-d * t) * Math.cos(2 * PI * f * t); // damped spring → 1
   const reduced = () => root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* transform helper: translate, rotate and scale around a pivot (px,py), in the SVG's own units */
+  /* transform helper: translate, rotate and scale around a pivot (px,py), in the SVG's own units.
+     Values are rounded (to a thousandth of a unit, far below a pixel) and only written when they
+     change: every write redraws the drawing, line boil and all, and a settled drawing's damped
+     wiggles never quite reach zero, so unrounded it would redraw every frame forever. Browsers
+     that draw SVG filters on the CPU (Safari) feel that as a sluggish page and cursor. */
+  const r3 = v => Math.round(v * 1000) / 1000;
   const tf = (e, o) => {
     if (!e) return;
     const sx = o.sx ?? o.s ?? 1, sy = o.sy ?? o.s ?? 1, px = o.px || 0, py = o.py || 0;
-    e.setAttribute('transform',
-      `translate(${(o.x || 0) + px} ${(o.y || 0) + py}) rotate(${o.r || 0}) scale(${sx} ${sy}) translate(${-px} ${-py})`);
+    const v = `translate(${r3((o.x || 0) + px)} ${r3((o.y || 0) + py)}) rotate(${r3(o.r || 0)}) ` +
+              `scale(${r3(sx)} ${r3(sy)}) translate(${-px} ${-py})`;
+    if (e.getAttribute('transform') !== v) e.setAttribute('transform', v);
   };
-  const op = (e, v) => { if (e) e.style.opacity = v; };
+  const op = (e, v) => {
+    if (!e) return;
+    v = String(r3(v));
+    if (e.style.opacity !== v) e.style.opacity = v;
+  };
   const part = (svg, name) => svg.querySelector(`[data-part="${name}"]`);
 
   /* ---------- line boil ----------
      fractal noise displaces the strokes; swapping the noise seed (1→6) at `fps` makes the lines
-     redraw themselves like hand-animated "boil". Strength is in the SVG's own units. */
+     redraw themselves like hand-animated "boil". Strength is in the SVG's own units.
+     The noise is worked out over the drawing plus `margin` (a multiple of its size) on every side.
+     The default 3 leaves room for an entrance that starts far outside the drawing (the plane's
+     fly-in); a drawing that stays put needs far less, and a smaller area is much cheaper where
+     filters are drawn on the CPU (Safari). The noise itself doesn't depend on the area, so
+     region(margin) can shrink it later (once the plane has landed) with no visible change. */
   let uid = 0;
-  function boil(svg, { fps = 10, strength = 4, frequency = .028, octaves = 2, seeds = 6 } = {}) {
-    if (reduced()) return { stop() {} };
-    const id = 'boil' + (++uid), vb = svg.viewBox.baseVal, m = Math.max(vb.width, vb.height) * 3;
+  function boil(svg, { fps = 10, strength = 4, frequency = .028, octaves = 2, seeds = 6, margin = 3 } = {}) {
+    if (reduced()) return { stop() {}, region() {} };
+    const id = 'boil' + (++uid), vb = svg.viewBox.baseVal;
+    const area = k => {
+      const m = Math.max(vb.width, vb.height) * k;
+      return { x: vb.x - m, y: vb.y - m, width: vb.width + 2 * m, height: vb.height + 2 * m };
+    };
+    const a = area(margin);
     let defs = svg.querySelector('defs');
     if (!defs) { defs = document.createElementNS(NS, 'defs'); svg.prepend(defs); }
     defs.insertAdjacentHTML('beforeend',
-      `<filter id="${id}" filterUnits="userSpaceOnUse" x="${vb.x - m}" y="${vb.y - m}" width="${vb.width + 2 * m}" height="${vb.height + 2 * m}">
+      `<filter id="${id}" filterUnits="userSpaceOnUse" x="${a.x}" y="${a.y}" width="${a.width}" height="${a.height}">
          <feTurbulence type="fractalNoise" baseFrequency="${frequency}" numOctaves="${octaves}" seed="1"/>
          <feDisplacementMap in="SourceGraphic" scale="${strength}" xChannelSelector="R" yChannelSelector="G"/>
        </filter>`);
-    const turb = defs.querySelector(`#${id} feTurbulence`);
+    const filter = defs.querySelector(`#${id}`), turb = filter.querySelector('feTurbulence');
     // filter goes on a group that never moves, so the boil region stays put while the art animates inside it
     const host = part(svg, 'boil') || svg;
     host.setAttribute('filter', `url(#${id})`);
@@ -60,11 +81,15 @@
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return { stop() { cancelAnimationFrame(raf); host.removeAttribute('filter'); } };
+    return {
+      stop() { cancelAnimationFrame(raf); host.removeAttribute('filter'); },
+      region(k) { const r = area(k); for (const key in r) filter.setAttribute(key, r[key]); }
+    };
   }
 
-  /* ---------- tiny player ---------- */
-  function play(svg, fn, { delay = 0, speed = 1.5, duration = Infinity, onVisible = true, rest } = {}) {
+  /* ---------- tiny player ----------
+     (ellieeyann.com: onDone, if given, runs once when a timed entrance finishes) */
+  function play(svg, fn, { delay = 0, speed = 1.5, duration = Infinity, onVisible = true, rest, onDone } = {}) {
     if (reduced()) { (rest || (() => fn(99)))(); return; }
     // one running entrance per element: replaying cancels the previous one
     const key = fn.key || 'main';
@@ -80,6 +105,7 @@
         const t = (now - t0) / 1000 * speed;      // take-time (speed 1.5 = the chosen 1.5x drawings)
         fn(t);
         if (t < duration) raf = requestAnimationFrame(tick);
+        else if (onDone) onDone();
       };
       raf = requestAnimationFrame(tick);
     };

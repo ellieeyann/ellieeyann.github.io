@@ -112,6 +112,14 @@
     return moments;
   }
 
+  // How far past each drawing its line boil reaches, as a share of the
+  // drawing's size (icon-motion.js works the noise out over that whole
+  // area, which Safari does on the CPU, so it's kept snug). The girl's
+  // covers her peek-a-boo overshoot and head tilt (about 20 units above
+  // and 17 to the side) plus her thickest line; the plane's applies once
+  // it has landed (it needs the default, far wider, area while flying in).
+  var BOIL_MARGIN = { girl: 0.4, plane: 0.25 };
+
   // ---- The doodles ----
   // Both drawings are ellie-icons.html's, already rigged for
   // icon-motion.js (the parts it animates are labelled data-part), and run
@@ -123,11 +131,12 @@
     if (!motion) return;
     var elapsed = (performance.now() - typingStart) / 1000;
     if (girl) {
-      motion.boil(girl, { fps: 10, strength: 4 });
+      motion.boil(girl, { fps: 10, strength: 4, margin: BOIL_MARGIN.girl });
       motion.peekaboo(girl, { delay: Math.max(0, moments.girl / 1000 - elapsed), onVisible: false });
     }
     if (plane) {
-      motion.boil(plane, { fps: 10, strength: 4 });
+      // Room to boil all along its flight, then just around it once it's landed
+      var planeBoil = motion.boil(plane, { fps: 10, strength: 4 });
       // Streamlined: one gentle curve whose last stretch runs along the
       // plane's own nose angle (-24.2°), so it glides straight into place
       // without swinging round to level out; quicker, easing to a stop,
@@ -138,7 +147,8 @@
         speed: 2,
         path: 'M-320 190C-230 175-90 40 0 0',
         ease: motion.ease.out,
-        settle: 1.5
+        settle: 1.5,
+        onDone: function () { planeBoil.region(BOIL_MARGIN.plane); }
       });
     }
   }
@@ -150,12 +160,12 @@
     if (!motion) return;
     inlineSvg(hero.querySelector('.doodle-ellie img')).then(function (girl) {
       if (!girl) return;
-      motion.boil(girl, { fps: 10, strength: 4 });
+      motion.boil(girl, { fps: 10, strength: 4, margin: BOIL_MARGIN.girl });
       // Her peek-a-boo, started long enough ago that it's over, leaves her blinking
       motion.peekaboo(girl, { delay: -10, onVisible: false });
     });
     inlineSvg(hero.querySelector('.doodle-plane img')).then(function (plane) {
-      if (plane) motion.boil(plane, { fps: 10, strength: 4 });
+      if (plane) motion.boil(plane, { fps: 10, strength: 4, margin: BOIL_MARGIN.plane });
     });
   }
 
