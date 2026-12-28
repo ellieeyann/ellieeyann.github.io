@@ -440,6 +440,33 @@ body {
   }
 }
 
+/* Coming back to a page later in the same visit (.intro-seen, set by its
+   <head> script), the entrance is skipped and the page instead cascades
+   in quickly from top to bottom: on Work the headline, each row of cards,
+   then the footer; on Play the first pieces down the page. The side nav
+   stays put. Anything still below the fold has finished by the time it's
+   scrolled to. */
+@keyframes cascade-in {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .intro-seen .hero,
+  .intro-seen .work-row,
+  .intro-seen .page > .footer,
+  .intro-seen .play-section:first-child > * {
+    animation: cascade-in 0.7s cubic-bezier(0.33, 1, 0.68, 1) backwards;
+  }
+
+  .intro-seen .work-row:nth-child(1),
+  .intro-seen .play-section:first-child > :nth-child(2) { animation-delay: 0.12s; }
+  .intro-seen .work-row:nth-child(2),
+  .intro-seen .play-section:first-child > :nth-child(3) { animation-delay: 0.24s; }
+  .intro-seen .work-row:nth-child(3),
+  .intro-seen .play-section:first-child > :nth-child(n+4) { animation-delay: 0.36s; }
+  .intro-seen .page > .footer { animation-delay: 0.48s; }
+}
+
 /* ---------------- Active state ---------------- */
 
 /* Whatever is active (the current page, or a link under the pointer or

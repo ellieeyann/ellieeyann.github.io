@@ -11,8 +11,9 @@
 //
 // All of it is skipped for prefers-reduced-motion (and the videos for
 // Save-Data); the page is complete without this script. Coming back to the
-// page later in the same visit, 1 and 2 are skipped too: the headline and
-// cards are simply there (index.html's <head> script decides).
+// page later in the same visit, 1 and 2 are skipped too: the page just
+// cascades in from the top (index.html's <head> script decides; the
+// cascade is in styles.css).
 
 (function () {
   'use strict';

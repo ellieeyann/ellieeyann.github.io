@@ -60,8 +60,9 @@
     var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     // The intro plays once a visit. Coming back to this page later in the
-    // same tab (from Play, the résumé…), everything's simply there: no
-    // typing, no fade-ins. A reload plays it again.
+    // same tab (from Play, the résumé…), there's no typing: the page just
+    // cascades in quickly from the top (styles.css, .intro-seen). A reload
+    // plays the intro again.
     var seen = false;
     try {
       var nav = performance.getEntriesByType('navigation')[0];

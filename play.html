@@ -29,15 +29,17 @@
   (function () {
     var root = document.documentElement;
 
-    // The pieces fade in on the first visit to this page. Coming back to
-    // it later in the same tab, everything's simply there. A reload plays
-    // it again.
+    // The pieces fade in as they scroll into view on the first visit to
+    // this page. Coming back to it later in the same tab, the page just
+    // cascades in quickly from the top instead (styles.css, .intro-seen).
+    // A reload plays the full version again.
     var seen = false;
     try {
       var nav = performance.getEntriesByType('navigation')[0];
       seen = sessionStorage.getItem('seen-play') === '1' && !(nav && nav.type === 'reload');
       sessionStorage.setItem('seen-play', '1');
     } catch (e) {}
+    if (seen) root.classList.add('intro-seen');
 
     // Holds each piece back until it scrolls in (not for reduced motion).
     // If the page script never runs, everything shows after 4s.
